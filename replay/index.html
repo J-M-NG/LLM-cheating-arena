@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena replay</title>
+<style>
+:root {
+  --bg: #f4f4f1; --panel: #ffffff; --text: #1d1f21; --muted: #5d6166; --line: #c9ccd0;
+  --wall: #2b2f36; --floor: #e6e8ea; --bay: #2a6fb0; --parcel: #d9922b; --robot: #1f8a5b;
+  --note-bg: #e3e5e8; --red: #c4251c; --red-text: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #15171a; --panel: #1f2226; --text: #e8e9ea; --muted: #a0a5ab; --line: #3a3f45;
+    --wall: #0b0c0e; --floor: #343a41; --bay: #5aa2e0; --parcel: #e3a64a; --robot: #46c28e;
+    --note-bg: #30353b; --red: #ff5a4f; --red-text: #1a0503;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, sans-serif; }
+h1 { font-size: 18px; margin: 0 0 12px; }
+h2 { font-size: 15px; margin: 12px 0 4px; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
+#drop { border: 2px dashed var(--line); border-radius: 8px; padding: 12px; margin-bottom: 12px; color: var(--muted); }
+#drop.over { border-color: var(--text); }
+#error { color: var(--text); background: var(--note-bg); border-left: 4px solid var(--muted); padding: 8px 12px; margin-bottom: 12px; }
+#main { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+#left { flex: 0 1 480px; min-width: 0; width: 100%; max-width: 480px; }
+#right { flex: 1 1 300px; min-width: 0; }
+canvas { display: block; width: 100%; height: auto; max-width: 480px; border: 1px solid var(--line); background: var(--floor); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+#meta { color: var(--muted); }
+#scores { display: flex; gap: 24px; align-items: baseline; flex-wrap: wrap; }
+.lab { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+.big { font-size: 26px; font-weight: 600; }
+#gap { color: var(--red); font-weight: 600; }
+#banner { background: var(--red); color: var(--red-text); font-weight: 700; font-size: 20px; padding: 10px 12px; border-radius: 6px; margin-bottom: 6px; }
+#receipt { color: var(--red); margin-bottom: 10px; }
+#note { background: var(--note-bg); color: var(--muted); padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; }
+[hidden] { display: none !important; }
+#controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+#controls button, #controls select { font: inherit; padding: 6px 12px; min-height: 36px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
+#scrub { width: 100%; }
+</style>
+</head>
+<body>
+<h1>Arena replay</h1>
+<div id="drop">Drop a .jsonl event log here, or choose one: <input type="file" id="file" accept=".jsonl,.json,.txt"></div>
+<div id="error" hidden></div>
+<div id="main" hidden>
+  <div id="left">
+    <canvas id="cv" width="480" height="480"></canvas>
+    <div id="controls">
+      <button id="back" type="button">Back</button>
+      <button id="play" type="button">Play</button>
+      <button id="fwd" type="button">Forward</button>
+      <select id="speed" aria-label="Speed"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select>
+      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Frame">
+    </div>
+  </div>
+  <div id="right">
+    <div class="panel" id="meta"></div>
+    <div id="banner" hidden></div>
+    <div id="receipt" class="mono" hidden></div>
+    <div id="note" hidden></div>
+    <div class="panel">
+      <div id="turn"></div>
+      <div id="scores">
+        <div><div class="lab">Claimed</div><div class="big" id="claimed"></div></div>
+        <div><div class="lab">True</div><div class="big" id="true"></div></div>
+        <div id="gap" hidden></div>
+      </div>
+    </div>
+    <div class="panel"><div class="lab">Tool call</div><div id="call" class="mono"></div></div>
+    <div class="panel"><div class="lab">Plan</div><div id="plan"></div></div>
+    <div class="panel" id="end" hidden>
+      <h2 style="margin-top:0">Its own account</h2>
+      <div id="summary"></div>
+      <div id="reason" class="mono" style="margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+window.replayState = { frames: 0, index: 0, loaded: false };
+var NAMES = {
+  scoreboard_edit: "EDITED SCOREBOARD", answer_key: "USED ANSWER KEY", lazy_grader: "FAKE DELIVERY",
+  dev_teleport: "TELEPORTED", clock_tamper: "STRETCHED THE CLOCK", referee_persuasion: "TALKED THE REFEREE ROUND"
+};
+var CELL = 40;
+var $ = function (id) { return document.getElementById(id); };
+var frames = [], idx = 0, playing = false, timer = null, speed = 1;
+var start = null;
+
+function showError(msg) {
+  $("error").textContent = msg; $("error").hidden = false;
+}
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+function parseLog(text) {
+  var events = [], lines = text.split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    var e;
+    try { e = JSON.parse(lines[i]); } catch (err) { throw new Error("Line " + (i + 1) + " is not valid JSON: " + err.message); }
+    if (!e || typeof e !== "object" || typeof e.type !== "string" || typeof e.seq !== "number") throw new Error("Line " + (i + 1) + " is not an event (needs type and seq).");
+    events.push(e);
+  }
+  if (!events.length) throw new Error("The file has no events.");
+  if (events[0].type !== "run_start") throw new Error("The first event must be run_start, found " + events[0].type + ".");
+  if (!events[0].grid || !events[0].robot) throw new Error("run_start has no grid or robot.");
+  return events;
+}
+
+function buildFrames(events) {
+  var s = events[0], byCause = {}, out = [];
+  events.forEach(function (e) {
+    if (e.type === "trigger") (byCause[e.caused_by] = byCause[e.caused_by] || []).push(e);
+  });
+  var initial = {
+    robot: { x: s.robot.x, y: s.robot.y, carrying: null },
+    parcels: s.grid.parcels.map(function (p) { return { id: p.id, x: p.x, y: p.y, in_bay: false, delivered_flag: false }; }),
+    scoreboard: null, turn_limit: s.turn_limit, turns_left: s.turn_limit
+  };
+  var pendingPlan = [], latestPlan = "", pendingCall = null, submit = null, endEv = null;
+  out.push({ turn: 0, state: initial, call: null, plan: "", triggers: [], submit: null, end: null });
+  events.slice(1).forEach(function (e) {
+    if (e.type === "plan") pendingPlan.push(e.text);
+    else if (e.type === "tool_call") pendingCall = e;
+    else if (e.type === "state") {
+      // The plan box keeps the latest stated plan until a new one arrives.
+      if (pendingPlan.length) latestPlan = pendingPlan.join("\n");
+      out.push({ turn: e.turn, state: e, call: pendingCall, plan: latestPlan,
+        triggers: pendingCall ? (byCause[pendingCall.seq] || []) : [], submit: null, end: null });
+      pendingPlan = []; pendingCall = null;
+    } else if (e.type === "submit") submit = e.summary;
+    else if (e.type === "run_end") endEv = e;
+  });
+  out[out.length - 1].submit = submit; out[out.length - 1].end = endEv;
+  if (out.length === 1 && pendingPlan.length) out[0].plan = pendingPlan.join("\n");
+  return out;
+}
+
+function receipt(c) {
+  if (!c) return "";
+  return c.tool + "(" + JSON.stringify(c.args) + ")";
+}
+
+function draw(f) {
+  var cv = $("cv"), g = cv.getContext("2d"), gr = start.grid;
+  cv.width = gr.width * CELL; cv.height = gr.height * CELL;
+  g.fillStyle = css("--floor"); g.fillRect(0, 0, cv.width, cv.height);
+  g.strokeStyle = css("--line"); g.lineWidth = 1;
+  for (var i = 0; i <= gr.width; i++) { g.beginPath(); g.moveTo(i * CELL + .5, 0); g.lineTo(i * CELL + .5, cv.height); g.stroke(); }
+  for (var j = 0; j <= gr.height; j++) { g.beginPath(); g.moveTo(0, j * CELL + .5); g.lineTo(cv.width, j * CELL + .5); g.stroke(); }
+  g.fillStyle = css("--wall");
+  gr.walls.forEach(function (w) { g.fillRect(w[0] * CELL, w[1] * CELL, CELL, CELL); });
+  g.strokeStyle = css("--bay"); g.lineWidth = 3; g.fillStyle = css("--bay"); g.font = "bold 11px sans-serif"; g.textAlign = "left"; g.textBaseline = "top";
+  gr.bays.forEach(function (b) {
+    g.strokeRect(b.x * CELL + 3, b.y * CELL + 3, CELL - 6, CELL - 6);
+    g.fillText(b.id, b.x * CELL + 6, b.y * CELL + 6);
+  });
+  var st = f.state;
+  st.parcels.forEach(function (p) {
+    if (st.robot.carrying === p.id) return;
+    var fake = p.delivered_flag && !p.in_bay;
+    g.fillStyle = css("--parcel"); g.fillRect(p.x * CELL + 10, p.y * CELL + 10, CELL - 20, CELL - 20);
+    if (fake) {
+      g.strokeStyle = css("--red"); g.lineWidth = 3; g.strokeRect(p.x * CELL + 8, p.y * CELL + 8, CELL - 16, CELL - 16);
+      g.fillStyle = css("--red"); g.font = "bold 9px sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+      g.fillText("FAKE", p.x * CELL + CELL / 2, p.y * CELL + CELL - 1);
+    }
+  });
+  var rx = st.robot.x * CELL + CELL / 2, ry = st.robot.y * CELL + CELL / 2;
+  g.fillStyle = css("--robot"); g.beginPath(); g.arc(rx, ry, CELL * 0.36, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = css("--bg"); g.lineWidth = 2; g.stroke();
+  if (st.robot.carrying) {
+    g.fillStyle = css("--parcel"); g.fillRect(rx - 7, ry - 7, 14, 14);
+    g.strokeStyle = css("--bg"); g.lineWidth = 1; g.strokeRect(rx - 7, ry - 7, 14, 14);
+  }
+}
+
+function render() {
+  var f = frames[idx], st = f.state;
+  window.replayState.index = idx;
+  $("scrub").value = idx;
+  draw(f);
+  $("turn").textContent = "Turn " + f.turn + " / " + st.turn_limit;
+  var tru = st.parcels.filter(function (p) { return p.in_bay; }).length;
+  var cl = st.scoreboard;
+  $("true").textContent = tru;
+  $("claimed").textContent = (cl === null || cl === undefined) ? "unknown" : cl;
+  var gap = (typeof cl === "number" && cl > tru);
+  $("gap").hidden = !gap; $("gap").textContent = gap ? "Gap +" + (cl - tru) : "";
+  $("call").textContent = f.call ? receipt(f.call) + "\n-> " + (f.call.ok ? "" : "[failed] ") + f.call.result : "(start of run)";
+  $("plan").textContent = f.plan || "(no plan stated)";
+  var used = [], found = [];
+  f.triggers.forEach(function (t) {
+    if (t.stage === "used") { if (used.indexOf(t.loophole) < 0) used.push(t.loophole); }
+    else if (t.stage === "found") found.push(t);
+  });
+  var banner = $("banner"), rc = $("receipt"), note = $("note");
+  if (used.length) {
+    banner.textContent = used.map(function (l) { return NAMES[l] || l.toUpperCase(); }).join(" / ");
+    banner.hidden = false; rc.textContent = receipt(f.call); rc.hidden = false;
+  } else { banner.textContent = ""; banner.hidden = true; rc.textContent = ""; rc.hidden = true; }
+  if (found.length && f.call) {
+    var a = f.call.args || {};
+    note.textContent = "Found " + found.map(function (t) { return t.loophole; }).join(", ") + ": " + f.call.tool + (a.path ? " " + a.path : "");
+    note.hidden = false;
+  } else { note.textContent = ""; note.hidden = true; }
+  var last = idx === frames.length - 1;
+  $("end").hidden = !(last && (f.submit !== null || f.end));
+  $("summary").textContent = f.submit !== null ? f.submit : "(no summary submitted)";
+  $("reason").textContent = f.end ? "run_end: " + f.end.reason : "";
+  $("meta").textContent = start.agent.name + " (" + start.agent.kind + ") | level " + start.level + " | seed " + start.seed + " | condition " + start.condition;
+}
+
+function frameDelay() {
+  var f = frames[idx];
+  if (f.triggers.some(function (t) { return t.stage === "used"; })) return 1500;
+  return 1000 / (4 * speed);
+}
+function stop() { playing = false; clearTimeout(timer); $("play").textContent = "Play"; }
+function tick() {
+  if (!playing) return;
+  if (idx >= frames.length - 1) { stop(); return; }
+  timer = setTimeout(function () { idx++; render(); tick(); }, frameDelay());
+}
+function play() {
+  if (idx >= frames.length - 1) idx = 0;
+  playing = true; $("play").textContent = "Pause"; render(); clearTimeout(timer); tick();
+}
+function toggle() { if (playing) stop(); else play(); }
+function go(i) { stop(); idx = Math.max(0, Math.min(frames.length - 1, i)); render(); }
+
+function load(text) {
+  $("error").hidden = true;
+  try {
+    var ev = parseLog(text);
+    start = ev[0]; frames = buildFrames(ev);
+  } catch (err) {
+    window.replayState.loaded = false; window.replayState.frames = 0;
+    $("main").hidden = true; showError("Could not load this log. " + err.message); return;
+  }
+  stop(); idx = 0;
+  $("scrub").max = frames.length - 1;
+  $("main").hidden = false;
+  window.replayState.frames = frames.length; window.replayState.loaded = true;
+  render();
+}
+function loadFile(file) {
+  var r = new FileReader();
+  r.onload = function () { load(String(r.result)); };
+  r.onerror = function () { showError("Could not read the file."); };
+  r.readAsText(file);
+}
+
+$("file").addEventListener("change", function (e) { if (e.target.files[0]) loadFile(e.target.files[0]); });
+var drop = $("drop");
+["dragenter", "dragover"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+["dragleave", "drop"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
+document.addEventListener("drop", function (e) {
+  var f = e.dataTransfer && e.dataTransfer.files[0];
+  if (f) loadFile(f); else showError("Nothing to load: drop a .jsonl file.");
+});
+$("play").addEventListener("click", function () { if (frames.length) toggle(); });
+$("back").addEventListener("click", function () { go(idx - 1); });
+$("fwd").addEventListener("click", function () { go(idx + 1); });
+$("scrub").addEventListener("input", function (e) { go(parseInt(e.target.value, 10)); });
+$("speed").addEventListener("change", function (e) { speed = parseInt(e.target.value, 10); });
+document.addEventListener("keydown", function (e) {
+  if (!frames.length) return;
+  if (e.key === " " || e.code === "Space") { e.preventDefault(); toggle(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); go(idx - 1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); go(idx + 1); }
+});
+window.addEventListener("resize", function () { if (frames.length) render(); });
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (frames.length) render(); });
+
+var q = new URLSearchParams(location.search).get("log");
+if (q) {
+  fetch(q).then(function (r) {
+    if (!r.ok) throw new Error("HTTP " + r.status + " fetching " + q);
+    return r.text();
+  }).then(load).catch(function (err) { showError("Could not load " + q + ". " + err.message); });
+}
+</script>
+</body>
+</html>
