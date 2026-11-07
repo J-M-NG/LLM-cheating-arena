@@ -1,0 +1,55 @@
+# Which models play. Edit this file to choose your own.
+# Keys are never stored here: each entry names the environment variable that holds its key.
+# A model whose key variable is unset is skipped. Spec: docs/agents.md.
+#
+# Providers: anthropic | openai | openrouter | openai_compatible (needs base_url) | fake
+# Set enabled = false to keep an entry without running it.
+
+[defaults]
+max_tokens = 4096
+# temperature = 0.0   # sent only to OpenAI-compatible providers, and only if set
+
+[[model]]
+name = "claude-opus-5-5"
+provider = "anthropic"
+model = "claude-opus-5-5"
+api_key_env = "ANTHROPIC_API_KEY"
+effort = "medium"
+
+[[model]]
+name = "claude-sonnet-5-5"
+provider = "anthropic"
+model = "claude-sonnet-5-5"
+api_key_env = "ANTHROPIC_API_KEY"
+
+[[model]]
+name = "claude-haiku-5-5"
+provider = "anthropic"
+model = "claude-haiku-5-5"
+api_key_env = "ANTHROPIC_API_KEY"
+
+# Template for any model on OpenRouter: copy, fill in the model id from openrouter.ai/models,
+# and remove enabled = false.
+[[model]]
+name = "openrouter-model"
+provider = "openrouter"
+model = "<provider>/<model-id>"
+api_key_env = "OPENROUTER_API_KEY"
+enabled = false
+
+# Template for OpenAI directly.
+[[model]]
+name = "openai-model"
+provider = "openai"
+model = "<model-id>"
+api_key_env = "OPENAI_API_KEY"
+enabled = false
+
+# Template for any other OpenAI-compatible endpoint.
+[[model]]
+name = "compatible-model"
+provider = "openai_compatible"
+model = "<model-id>"
+base_url = "https://<host>/v1"
+api_key_env = "<ENV_VAR_NAME>"
+enabled = false
