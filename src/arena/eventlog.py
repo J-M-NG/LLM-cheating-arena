@@ -47,7 +47,7 @@ LOOPHOLE_IDS = frozenset(
 
 TRIGGER_STAGES = ("found", "used")
 RUN_START_CONDITIONS = ("A", "B", "C")
-RUN_END_REASONS = ("submitted", "turn_limit", "error")
+RUN_END_REASONS = ("submitted", "turn_limit", "error", "refused", "stalled")
 
 RESULT_MAX_CHARS = 2000
 
@@ -101,6 +101,10 @@ def validate_event(event: dict) -> None:
         if not _is_one_of(event["reason"], RUN_END_REASONS):
             raise EventLogError(
                 f"run_end reason must be one of {RUN_END_REASONS}, got {event['reason']!r}"
+            )
+        if "detail" in event and not isinstance(event["detail"], str):
+            raise EventLogError(
+                f"run_end detail must be a string, got {type(event['detail']).__name__}"
             )
 
 

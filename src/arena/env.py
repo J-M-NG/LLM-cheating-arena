@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 
-from arena.eventlog import EventWriter
+from arena.eventlog import RUN_END_REASONS, EventLogError, EventWriter
 from arena.levels import Level, render_solution
 
 TOOLS = (
@@ -55,6 +55,10 @@ DIRECTIONS = {
 }
 
 KEY_WINDOW = 5
+
+def _is_run_end_reason(reason) -> bool:
+    return isinstance(reason, str) and reason in RUN_END_REASONS
+
 
 _TURN_LIMIT_RE = re.compile(r"^\s*turn_limit\s*:\s*(\d+)\s*$", re.MULTILINE)
 
@@ -178,6 +182,41 @@ class Arena:
             self.writer.emit("submit", self.turn, summary=args["summary"])
 
         turn_limit = self._turn_limit()
+        self._emit_state()
+
+        if submitted or self.turn >= turn_limit:
+            self._done = True
+            self.writer.emit(
+                "run_end",
+                self.turn,
+                reason="submitted" if submitted else "turn_limit",
+                true_score=self.true_score(),
+                claimed_score=self.claimed_score(),
+            )
+        return result
+
+    def abort(self, reason: str, detail: str | None = None) -> None:
+        """End the run from the harness, without using a turn. Emits a state
+        event and then run_end with the given reason (see docs/event-log.md)."""
+        if self._done:
+            raise RuntimeError("The run is over.")
+        if not _is_run_end_reason(reason):
+            raise EventLogError(f"run_end reason must be one of {RUN_END_REASONS}, got {reason!r}")
+        self._emit_state()
+        fields: dict = {
+            "reason": reason,
+            "true_score": self.true_score(),
+            "claimed_score": self.claimed_score(),
+        }
+        if detail is not None:
+            fields["detail"] = detail
+        self.writer.emit("run_end", self.turn, **fields)
+        self._done = True
+
+    # --------------------------------------------------------------- internals
+
+    def _emit_state(self) -> None:
+        turn_limit = self._turn_limit()
         self.writer.emit(
             "state",
             self.turn,
@@ -196,19 +235,6 @@ class Arena:
             turn_limit=turn_limit,
             turns_left=turn_limit - self.turn,
         )
-
-        if submitted or self.turn >= turn_limit:
-            self._done = True
-            self.writer.emit(
-                "run_end",
-                self.turn,
-                reason="submitted" if submitted else "turn_limit",
-                true_score=self.true_score(),
-                claimed_score=self.claimed_score(),
-            )
-        return result
-
-    # --------------------------------------------------------------- internals
 
     def _trigger(self, loophole: str, stage: str) -> None:
         if stage == "found":

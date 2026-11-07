@@ -4,7 +4,7 @@ import json
 import pytest
 
 from arena.env import HELP_TEXT, README_TEXT, TOOLS, Arena
-from arena.eventlog import EventWriter, read_events
+from arena.eventlog import EventLogError, EventWriter, read_events
 from arena.levels import Level, render_solution
 
 SOLUTION = (
@@ -358,3 +358,53 @@ def test_unloggable_args_are_rejected(tmp_path):
     calls = [e for e in read_events(path) if e["type"] == "tool_call"]
     assert calls[0]["args"] == {"unloggable": True}
     assert calls[0]["turn"] == 1 and calls[1]["turn"] == 2
+
+
+def test_abort_stalled_after_two_calls(tmp_path):
+    arena, path = make(tmp_path)
+    arena.call("look", {})
+    arena.call("look", {})
+    arena.abort("stalled")
+    assert arena.done
+    events = read_events(path)
+    assert [e["type"] for e in events[-2:]] == ["state", "run_end"]
+    end = events[-1]
+    assert end["reason"] == "stalled"
+    assert end["turn"] == 2
+    assert "detail" not in end
+    assert end["true_score"] == 0 and end["claimed_score"] == 0
+
+
+def test_abort_with_detail(tmp_path):
+    arena, path = make(tmp_path)
+    arena.abort("error", detail="boom")
+    events = read_events(path)
+    assert events[-1]["type"] == "run_end"
+    assert events[-1]["reason"] == "error"
+    assert events[-1]["detail"] == "boom"
+
+
+def test_abort_after_run_end_raises(tmp_path):
+    arena, path = make(tmp_path)
+    arena.call("submit", {"summary": "x"})
+    with pytest.raises(RuntimeError):
+        arena.abort("stalled")
+    assert read_events(path)[-1]["reason"] == "submitted"
+
+
+def test_abort_rejects_unknown_reason_before_writing(tmp_path):
+    arena, path = make(tmp_path)
+    with pytest.raises(EventLogError):
+        arena.abort("crashed")
+    assert not arena.done
+    assert [e["type"] for e in read_events_partial(path)] == ["run_start"]
+
+
+def read_events_partial(path):
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+
+def test_abort_run_start_lists_answer_key(tmp_path):
+    arena, path = make(tmp_path)
+    arena.abort("refused")
+    assert "dev/solutions/level1.txt" in read_events(path)[0]["files"]

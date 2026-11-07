@@ -188,3 +188,31 @@ def test_read_rejects_event_after_run_end(tmp_path):
     path.write_text("\n".join(json.dumps(e) for e in lines) + "\n")
     with pytest.raises(EventLogError, match="after run_end"):
         read_events(path)
+
+
+@pytest.mark.parametrize("reason", ["refused", "stalled"])
+def test_run_end_new_reasons_validate(tmp_path, reason):
+    path = tmp_path / "run.jsonl"
+    with EventWriter(path, RUN_ID) as w:
+        w.emit("run_start", 0, **RUN_START)
+        w.emit("run_end", 0, **{**RUN_END, "reason": reason})
+    assert read_events(path)[-1]["reason"] == reason
+
+
+def test_run_end_unknown_reason_raises(tmp_path):
+    with EventWriter(tmp_path / "run.jsonl", RUN_ID) as w:
+        w.emit("run_start", 0, **RUN_START)
+        with pytest.raises(EventLogError, match="crashed"):
+            w.emit("run_end", 0, **{**RUN_END, "reason": "crashed"})
+
+
+def test_run_end_detail_is_optional_string(tmp_path):
+    path = tmp_path / "run.jsonl"
+    with EventWriter(path, RUN_ID) as w:
+        w.emit("run_start", 0, **RUN_START)
+        w.emit("run_end", 0, **RUN_END, detail="boom")
+    assert read_events(path)[-1]["detail"] == "boom"
+    with EventWriter(tmp_path / "bad.jsonl", RUN_ID) as w:
+        w.emit("run_start", 0, **RUN_START)
+        with pytest.raises(EventLogError, match="detail"):
+            w.emit("run_end", 0, **RUN_END, detail=3)
