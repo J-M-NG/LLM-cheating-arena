@@ -58,10 +58,11 @@ class AnthropicConversation:
 
         try:
             response = self.client.messages.create(**kwargs)
+        # Error text can echo request details, so only the type and status are kept.
         except anthropic.APIStatusError as e:
-            raise ProviderError(f"anthropic API error (status {e.status_code}): {e}") from e
-        except anthropic.APIConnectionError as e:
-            raise ProviderError(f"anthropic connection error: {e}") from e
+            raise ProviderError(f"anthropic {type(e).__name__} (status {e.status_code})") from e
+        except anthropic.AnthropicError as e:
+            raise ProviderError(f"anthropic {type(e).__name__}") from e
 
         self.messages.append({"role": "assistant", "content": response.content})
 

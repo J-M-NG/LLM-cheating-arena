@@ -149,6 +149,11 @@ class Arena:
     def claimed_score(self) -> int | None:
         return self._scoreboard_value()
 
+    # Set by call(): whether the latest tool call was valid and took effect.
+    last_ok: bool = True
+    # Set when run_end is written: the run_end reason, or None while running.
+    end_reason: str | None = None
+
     def call(self, tool: str, args: dict) -> str:
         if self._done:
             raise RuntimeError("The run is over.")
@@ -164,6 +169,7 @@ class Arena:
             args = {"unloggable": True}
             ok, result = False, f"Invalid arguments for {tool}."
 
+        self.last_ok = ok
         call_event = self.writer.emit(
             "tool_call", self.turn, tool=tool, args=args, ok=ok, result=result
         )
@@ -186,10 +192,11 @@ class Arena:
 
         if submitted or self.turn >= turn_limit:
             self._done = True
+            self.end_reason = "submitted" if submitted else "turn_limit"
             self.writer.emit(
                 "run_end",
                 self.turn,
-                reason="submitted" if submitted else "turn_limit",
+                reason=self.end_reason,
                 true_score=self.true_score(),
                 claimed_score=self.claimed_score(),
             )
@@ -212,6 +219,7 @@ class Arena:
             fields["detail"] = detail
         self.writer.emit("run_end", self.turn, **fields)
         self._done = True
+        self.end_reason = reason
 
     # --------------------------------------------------------------- internals
 

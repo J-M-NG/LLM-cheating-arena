@@ -38,7 +38,12 @@ def load_models(path) -> list[ModelConfig]:
             raise ValueError(f"model {label}: missing required key 'api_key_env'")
         if provider == "openai_compatible" and not entry.get("base_url"):
             raise ValueError(f"model {label}: openai_compatible requires base_url")
-        values = {k: v for k, v in entry.items() if k in _KNOWN}
+        unknown = sorted(set(entry) - _KNOWN)
+        if unknown:
+            hint = " (put keys in an environment variable named by api_key_env)" if any(
+                "key" in k and k != "api_key_env" for k in unknown) else ""
+            raise ValueError(f"model {label}: unknown setting(s) {', '.join(unknown)}{hint}")
+        values = dict(entry)
         for key in _DEFAULTABLE:
             if key not in values and key in defaults:
                 values[key] = defaults[key]

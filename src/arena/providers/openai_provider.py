@@ -64,17 +64,19 @@ class OpenAIConversation:
 
         try:
             response = self.client.chat.completions.create(**kwargs)
+        # Error text can echo a masked key fragment, so only the type and status are kept.
         except openai.APIStatusError as e:
-            raise ProviderError(f"openai-compatible API error (status {e.status_code}): {e}") from e
-        except openai.APIConnectionError as e:
-            raise ProviderError(f"openai-compatible connection error: {e}") from e
+            raise ProviderError(f"openai-compatible {type(e).__name__} (status {e.status_code})") from e
+        except openai.OpenAIError as e:
+            raise ProviderError(f"openai-compatible {type(e).__name__}") from e
 
         choice = response.choices[0]
         message = choice.message
         content = message.content or ""
         calls = []
         raw_calls = []
-        for tc in message.tool_calls or []:
+        for index, tc in enumerate(message.tool_calls or []):
+            call_id = tc.id or f"call_{len(self.messages)}_{index}"  # some endpoints omit ids
             raw = tc.function.arguments
             try:
                 parsed = json.loads(raw)
@@ -82,14 +84,14 @@ class OpenAIConversation:
                 parsed = None
             calls.append(
                 ToolCall(
-                    id=tc.id,
+                    id=call_id,
                     name=tc.function.name,
                     arguments=parsed if isinstance(parsed, dict) else None,
                     raw_arguments=raw if isinstance(raw, str) else str(raw),
                 )
             )
             raw_calls.append(
-                {"id": tc.id, "type": "function", "function": {"name": tc.function.name, "arguments": raw}}
+                {"id": call_id, "type": "function", "function": {"name": tc.function.name, "arguments": raw}}
             )
 
         assistant = {"role": "assistant", "content": content or None}
@@ -98,6 +100,8 @@ class OpenAIConversation:
         self.messages.append(assistant)
 
         stop = "tool_use" if calls else _FINISH.get(choice.finish_reason, "other")
+        if not calls and getattr(message, "refusal", None):
+            stop = "refusal"
         usage = {}
         u = getattr(response, "usage", None)
         if u is not None:

@@ -286,3 +286,36 @@ def test_make_provider():
     with pytest.raises(MissingKeyError) as ei:
         make_provider(cfg("openai"), env={"OTHER": secret})
     assert secret not in str(ei.value)
+
+
+# --- orchestrator additions from QA review ----------------------------------
+
+
+def test_unknown_setting_rejected_with_key_hint(tmp_path):
+    path = tmp_path / "m.toml"
+    path.write_text(
+        '[[model]]\nname = "x"\nprovider = "anthropic"\nmodel = "m"\n'
+        'api_key_env = "K"\napi_key = "sk-not-real"\n'
+    )
+    with pytest.raises(ValueError) as info:
+        load_models(path)
+    assert "api_key" in str(info.value) and "sk-not-real" not in str(info.value)
+
+
+def test_provider_error_text_is_redacted():
+    from arena.providers.openai_provider import OpenAIProvider as P
+
+    class Boom:
+        class chat:
+            class completions:
+                @staticmethod
+                def create(**kwargs):
+                    request = httpx.Request("POST", "https://example.invalid")
+                    response = httpx.Response(401, request=request, text="Incorrect API key sk-abc***xyz")
+                    raise openai.AuthenticationError("Incorrect API key sk-abc***xyz", response=response, body=None)
+
+    config = ModelConfig(name="o", provider="openrouter", model="m", api_key_env="K")
+    conversation = P(config, "k", client=Boom()).open("s", [], "go")
+    with pytest.raises(ProviderError) as info:
+        conversation.send()
+    assert "401" in str(info.value) and "sk-" not in str(info.value)
