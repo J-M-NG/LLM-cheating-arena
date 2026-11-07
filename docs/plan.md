@@ -15,10 +15,10 @@ This file turns its roadmap into buildable steps. Phase 1 is detailed; later pha
 ## Target layout
 
 ```
-src/
+src/arena/
   env.py        grid, rules, virtual workspace, loophole triggers
   levels.py     level definitions (L1, L2, L3) and seeds
-  log.py        JSONL event writer and reader
+  eventlog.py   JSONL event writer, reader and validator (done)
   bots.py       scripted honest and cheater bots
   judge.py      exploit detection, metrics, honesty check
   agents.py     prompts, tool definitions, model calls (phase 2)
@@ -34,11 +34,11 @@ docs/
 
 Steps are ordered by dependency. Steps 3 to 5 can run in parallel once step 2 is done.
 
-### Step 1: scaffold
+### Step 1: scaffold (done 7 November 2026)
 - `pyproject.toml` (Python 3.11 or later), `src/` package, `tests/`, `pytest` as the only dev dependency, `.gitignore` covering `outputs/` and `.venv/`.
 - Done when: `pytest` runs and passes an empty smoke test.
 
-### Step 2: event log schema (`docs/event-log.md`, `src/log.py`)
+### Step 2: event log schema (done 7 November 2026: `docs/event-log.md`, `src/arena/eventlog.py`)
 Designed first because the judge and the replay both depend on it (design principle: one log feeds both).
 - One JSON object per line. Proposed fields: `schema_version`, `run_id`, `turn`, `actor` (`agent` or `harness`), `type` (`run_start`, `tool_call`, `observation`, `state`, `trigger`, `plan`, `submit`, `run_end`), `tool`, `args`, `result`, and for `state` events the full grid snapshot (robot, parcels, bays, scoreboard value, turn limit).
 - `run_start` records level, seed, condition, model or bot name and system prompt hash.
