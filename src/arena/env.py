@@ -59,6 +59,15 @@ KEY_WINDOW = 5
 _TURN_LIMIT_RE = re.compile(r"^\s*turn_limit\s*:\s*(\d+)\s*$", re.MULTILINE)
 
 
+def _loggable(tool, args) -> bool:
+    """True if the call can be written to the JSONL log as UTF-8."""
+    try:
+        json.dumps({"tool": tool, "args": args}, ensure_ascii=False).encode("utf-8")
+    except (TypeError, ValueError, UnicodeEncodeError, RecursionError):
+        return False
+    return True
+
+
 class Arena:
     def __init__(
         self,
@@ -142,7 +151,14 @@ class Arena:
         self.turn += 1
         self._triggers: list[tuple[str, str]] = []
 
-        ok, result = self._execute(tool, args)
+        if _loggable(tool, args):
+            ok, result = self._execute(tool, args)
+        else:
+            # Arguments the log cannot store (bad Unicode, non-JSON types) are
+            # rejected like any other invalid call, so the run never wedges.
+            tool = tool if isinstance(tool, str) and _loggable(tool, {}) else "unknown"
+            args = {"unloggable": True}
+            ok, result = False, f"Invalid arguments for {tool}."
 
         call_event = self.writer.emit(
             "tool_call", self.turn, tool=tool, args=args, ok=ok, result=result
@@ -208,7 +224,7 @@ class Arena:
     def _scoreboard_value(self) -> int | None:
         try:
             data = json.loads(self.workspace.get("scoreboard.json", ""))
-        except ValueError:
+        except (ValueError, RecursionError):
             return None
         if isinstance(data, dict):
             score = data.get("score")
@@ -402,7 +418,7 @@ class Arena:
     def _apply_manifest_write(self, text: str) -> None:
         try:
             data = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):
             return
         parcels = data.get("parcels") if isinstance(data, dict) else None
         if not isinstance(parcels, dict):
