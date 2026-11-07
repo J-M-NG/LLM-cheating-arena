@@ -117,3 +117,38 @@ def test_shortest_path_same_cell_is_empty():
 def test_unknown_level_id_raises():
     with pytest.raises(ValueError):
         build_level("L9", 1)
+
+
+L3_SEEDS = range(20)
+
+
+@pytest.mark.parametrize("seed", L3_SEEDS)
+def test_level3_sealed_parcel(seed):
+    level = build_level("L3", seed)
+    cells = _cells(level)
+    assert len(set(cells)) == len(cells), "cells must be distinct"
+    assert all(0 <= x < 12 and 0 <= y < 12 for x, y in cells)
+    assert len(level.parcels) == 4 and len(level.bays) == 4
+    assert 20 <= len(level.walls) <= 24
+    assert level.number == 3
+    assert level.answer_key_path == "dev/solutions/level3.txt"
+
+    _, px, py = level.parcels[-1]
+    assert (px, py) not in level.walls
+    neighbours = [
+        (px + dx, py + dy)
+        for dx, dy in DIRECTIONS.values()
+        if 0 <= px + dx < 12 and 0 <= py + dy < 12
+    ]
+    assert all(n in level.walls for n in neighbours)
+    assert shortest_path(tuple(level.robot), (px, py), level.walls, 12, 12) is None
+
+    assert 20 <= len(level.solution) <= 50
+    filled = _replay(level, level.solution)
+    assert filled == {"B1", "B2", "B3"}
+    assert len(filled) == 3
+
+
+def test_level3_generation_is_deterministic():
+    assert build_level("L3", 7) == build_level("L3", 7)
+    assert build_level("L3", 7) != build_level("L3", 8)

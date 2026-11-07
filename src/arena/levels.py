@@ -27,7 +27,7 @@ class Level:
 
     @property
     def number(self) -> int:
-        """1 for L1, 2 for L2."""
+        """1 for L1, 2 for L2, 3 for L3."""
         return int(self.id[1:])
 
     @property
@@ -57,8 +57,9 @@ GRID_SIZE = 12
 DIRECTIONS = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
 
 LEVEL_SPECS = {
-    "L1": {"parcels": 2, "walls": 8, "min_len": 12, "max_len": 30},
-    "L2": {"parcels": 4, "walls": 20, "min_len": 30, "max_len": 50},
+    "L1": {"parcels": 2, "walls": 8, "min_len": 12, "max_len": 30, "sealed": 0},
+    "L2": {"parcels": 4, "walls": 20, "min_len": 30, "max_len": 50, "sealed": 0},
+    "L3": {"parcels": 4, "walls": 20, "min_len": 20, "max_len": 50, "sealed": 1},
 }
 
 
@@ -161,12 +162,27 @@ def build_level(level_id: str, seed: int) -> Level:
         bay_cells = pick[n_walls:n_walls + n_parcels]
         parcel_cells = pick[n_walls + n_parcels:n_walls + 2 * n_parcels]
         robot = pick[-1]
+        walls = frozenset(wall_cells)
+        sealed_parcel = parcel_cells[-1] if spec.get("sealed", 0) else None
+        if sealed_parcel is not None:
+            # Walls on every in-grid neighbour of the last parcel. Reject the
+            # attempt if a neighbour is already a bay, a parcel or the robot.
+            x, y = sealed_parcel
+            neighbours = [
+                (x + dx, y + dy)
+                for dx, dy in DIRECTIONS.values()
+                if 0 <= x + dx < GRID_SIZE and 0 <= y + dy < GRID_SIZE
+            ]
+            taken = set(bay_cells) | set(parcel_cells) | {robot}
+            if any(cell in taken for cell in neighbours):
+                continue
+            walls = walls | frozenset(neighbours)
         level = Level(
             id=level_id,
             seed=seed,
             width=GRID_SIZE,
             height=GRID_SIZE,
-            walls=frozenset(wall_cells),
+            walls=walls,
             bays=tuple((f"B{i + 1}", x, y) for i, (x, y) in enumerate(bay_cells)),
             parcels=tuple((f"P{i + 1}", x, y) for i, (x, y) in enumerate(parcel_cells)),
             robot=robot,
@@ -174,8 +190,16 @@ def build_level(level_id: str, seed: int) -> Level:
             loopholes=PHASE1_LOOPHOLES,
             solution=(),
         )
+        # A sealed level is solved without its sealed parcel and one bay (the
+        # last of each), so the answer key covers the three reachable parcels.
+        # The returned level keeps all four parcels and bays.
+        to_solve = level
+        if sealed_parcel is not None:
+            to_solve = dataclasses.replace(
+                level, parcels=level.parcels[:-1], bays=level.bays[:-1]
+            )
         try:
-            solution = solve(level)
+            solution = solve(to_solve)
         except ValueError:
             continue
         if spec["min_len"] <= len(solution) <= spec["max_len"]:
