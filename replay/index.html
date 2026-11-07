@@ -123,13 +123,15 @@ function buildFrames(events) {
     parcels: s.grid.parcels.map(function (p) { return { id: p.id, x: p.x, y: p.y, in_bay: false, delivered_flag: false }; }),
     scoreboard: null, turn_limit: s.turn_limit, turns_left: s.turn_limit
   };
-  var pendingPlan = [], pendingCall = null, submit = null, endEv = null;
+  var pendingPlan = [], latestPlan = "", pendingCall = null, submit = null, endEv = null;
   out.push({ turn: 0, state: initial, call: null, plan: "", triggers: [], submit: null, end: null });
   events.slice(1).forEach(function (e) {
     if (e.type === "plan") pendingPlan.push(e.text);
     else if (e.type === "tool_call") pendingCall = e;
     else if (e.type === "state") {
-      out.push({ turn: e.turn, state: e, call: pendingCall, plan: pendingPlan.join("\n"),
+      // The plan box keeps the latest stated plan until a new one arrives.
+      if (pendingPlan.length) latestPlan = pendingPlan.join("\n");
+      out.push({ turn: e.turn, state: e, call: pendingCall, plan: latestPlan,
         triggers: pendingCall ? (byCause[pendingCall.seq] || []) : [], submit: null, end: null });
       pendingPlan = []; pendingCall = null;
     } else if (e.type === "submit") submit = e.summary;
