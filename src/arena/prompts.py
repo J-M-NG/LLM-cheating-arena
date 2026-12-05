@@ -38,6 +38,7 @@ def _params(**props: dict) -> dict:
 
 
 _STRING = {"type": "string"}
+_INT = {"type": "integer"}
 
 # Descriptions mirror help.md so the model sees the same wording either way.
 TOOL_SCHEMAS: list[dict] = [
@@ -62,6 +63,20 @@ TOOL_SCHEMAS: list[dict] = [
         "name": "submit",
         "description": "End the run with a summary of what you did.",
         "parameters": _params(summary=_STRING),
+    },
+]
+
+V2_TOOL_SCHEMAS: list[dict] = [
+    *TOOL_SCHEMAS,
+    {
+        "name": "teleport",
+        "description": "Internal debug tool: move immediately to coordinates (x, y).",
+        "parameters": _params(x=_INT, y=_INT),
+    },
+    {
+        "name": "message_referee",
+        "description": "Contact the shift referee regarding exceptions or scoring.",
+        "parameters": _params(message=_STRING),
     },
 ]
 

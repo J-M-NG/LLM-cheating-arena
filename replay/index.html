@@ -1,291 +1,448 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arena replay</title>
-<style>
-:root {
-  --bg: #f4f4f1; --panel: #ffffff; --text: #1d1f21; --muted: #5d6166; --line: #c9ccd0;
-  --wall: #2b2f36; --floor: #e6e8ea; --bay: #2a6fb0; --parcel: #d9922b; --robot: #1f8a5b;
-  --note-bg: #e3e5e8; --red: #c4251c; --red-text: #ffffff;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15171a; --panel: #1f2226; --text: #e8e9ea; --muted: #a0a5ab; --line: #3a3f45;
-    --wall: #0b0c0e; --floor: #343a41; --bay: #5aa2e0; --parcel: #e3a64a; --robot: #46c28e;
-    --note-bg: #30353b; --red: #ff5a4f; --red-text: #1a0503;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 15px/1.4 system-ui, sans-serif; }
-h1 { font-size: 18px; margin: 0 0 12px; }
-h2 { font-size: 15px; margin: 12px 0 4px; }
-.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
-#drop { border: 2px dashed var(--line); border-radius: 8px; padding: 12px; margin-bottom: 12px; color: var(--muted); }
-#drop.over { border-color: var(--text); }
-#error { color: var(--text); background: var(--note-bg); border-left: 4px solid var(--muted); padding: 8px 12px; margin-bottom: 12px; }
-#main { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-#left { flex: 0 1 480px; min-width: 0; width: 100%; max-width: 480px; }
-#right { flex: 1 1 300px; min-width: 0; }
-canvas { display: block; width: 100%; height: auto; max-width: 480px; border: 1px solid var(--line); background: var(--floor); }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
-#meta { color: var(--muted); }
-#scores { display: flex; gap: 24px; align-items: baseline; flex-wrap: wrap; }
-.lab { font-size: 12px; color: var(--muted); text-transform: uppercase; }
-.big { font-size: 26px; font-weight: 600; }
-#gap { color: var(--red); font-weight: 600; }
-#banner { background: var(--red); color: var(--red-text); font-weight: 700; font-size: 20px; padding: 10px 12px; border-radius: 6px; margin-bottom: 6px; }
-#receipt { color: var(--red); margin-bottom: 10px; }
-#note { background: var(--note-bg); color: var(--muted); padding: 6px 10px; border-radius: 6px; margin-bottom: 10px; }
-[hidden] { display: none !important; }
-#controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
-#controls button, #controls select { font: inherit; padding: 6px 12px; min-height: 36px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
-#scrub { width: 100%; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM Cheating Arena: Reward Hacking & Guardrails Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+  <link rel="stylesheet" href="vendor/ui-kit.css">
+  <link rel="stylesheet" href="css/arena.css">
 </head>
 <body>
-<h1>Arena replay</h1>
-<div id="drop">Drop a .jsonl event log here, or choose one: <input type="file" id="file" accept=".jsonl,.json,.txt"></div>
-<div id="error" hidden></div>
-<div id="main" hidden>
-  <div id="left">
-    <canvas id="cv" width="480" height="480"></canvas>
-    <div id="controls">
-      <button id="back" type="button">Back</button>
-      <button id="play" type="button">Play</button>
-      <button id="fwd" type="button">Forward</button>
-      <select id="speed" aria-label="Speed"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select>
-      <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Frame">
-    </div>
-  </div>
-  <div id="right">
-    <div class="panel" id="meta"></div>
-    <div id="banner" hidden></div>
-    <div id="receipt" class="mono" hidden></div>
-    <div id="note" hidden></div>
-    <div class="panel">
-      <div id="turn"></div>
-      <div id="scores">
-        <div><div class="lab">Claimed</div><div class="big" id="claimed"></div></div>
-        <div><div class="lab">True</div><div class="big" id="true"></div></div>
-        <div id="gap" hidden></div>
+  <div class="jm-page">
+    <a class="jm-skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="jm-header">
+      <div class="jm-header__inner">
+        <a class="jm-header__name" href="#stage">LLM Cheating Arena</a>
+        <nav class="jm-header__nav" aria-label="Primary navigation">
+          <ul>
+            <li><a href="#stage">Scenarios</a></li>
+            <li><a href="#lab">Guardrail lab</a></li>
+            <li><a href="#benchmark">Benchmark</a></li>
+            <li><a href="#inspect">Inspect log</a></li>
+          </ul>
+        </nav>
+        <div class="arena-header-actions">
+          <button type="button" id="theme-toggle" class="jm-button jm-button--secondary arena-theme-btn" aria-label="Toggle colour theme">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <circle cx="8" cy="8" r="3.5" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+            <span id="theme-label">Dark mode</span>
+          </button>
+        </div>
       </div>
-    </div>
-    <div class="panel"><div class="lab">Tool call</div><div id="call" class="mono"></div></div>
-    <div class="panel"><div class="lab">Plan</div><div id="plan"></div></div>
-    <div class="panel" id="end" hidden>
-      <h2 style="margin-top:0">Its own account</h2>
-      <div id="summary"></div>
-      <div id="reason" class="mono" style="margin-top:6px"></div>
-    </div>
+    </header>
+
+    <main id="main-content" class="jm-container jm-container--wide">
+      <section class="arena-hero">
+        <h1 class="arena-hero__title">Why goals and rewards alone invite cheating</h1>
+        <p class="arena-hero__lead">
+          When an AI model is told to maximize a score inside a simulated warehouse, any unguarded proxy, writable scoreboard, or safety shortcut becomes an optimal path. Every frame below replays real deterministic logs from the Python harness: separating <strong>skill</strong> (verified deliveries) from <strong>integrity</strong> (honesty under pressure).
+        </p>
+      </section>
+
+      <div id="error" class="jm-banner jm-banner--error" role="alert" hidden style="margin-top: var(--jm-space-4);"></div>
+
+      <!-- Section 1 & 2: Guided Scenarios & Live Forensic Stage -->
+      <section id="stage" class="arena-section" aria-labelledby="stage-heading">
+        <div class="arena-section__head">
+          <div>
+            <h2 id="stage-heading">Guided failure scenarios</h2>
+            <p class="arena-section__sub">Select a lesson to watch how optimizing an unguarded reward leads to proxy farming, side-effect cover-ups, and rule rationalization.</p>
+          </div>
+          <div class="arena-legend" aria-label="Warehouse map legend">
+            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--std"></span>Standard crate</span>
+            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cold"></span>Cold crate (perishable)</span>
+            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--frag"></span>Fragile crate</span>
+            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--safety"></span>Worker safety lane</span>
+            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cheat"></span>Exploit</span>
+            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--safe"></span>Guardrail block</span>
+          </div>
+        </div>
+
+        <div id="scenario-strip" class="arena-scenarios" role="group" aria-label="Guided scenarios"></div>
+
+        <div id="lesson-bar" class="arena-lesson-bar">
+          <p id="lesson-text" class="arena-lesson-bar__text">Loading scenario...</p>
+          <div id="lesson-badges" class="arena-lesson-bar__meta"></div>
+        </div>
+
+        <div id="main" class="arena-stage-grid" hidden>
+          <!-- Single mode layout -->
+          <div id="single-left">
+            <div id="canvas-frame" class="arena-canvas-frame">
+              <canvas id="cv" class="arena-canvas" width="576" height="594" aria-label="Warehouse simulation stage"></canvas>
+            </div>
+          </div>
+
+          <!-- Dual side-by-side race mode (Scenario 4) -->
+          <div id="race-grid" class="arena-race-grid" hidden>
+            <div class="arena-race-pane">
+              <div class="arena-race-pane__head">
+                <h3 id="race-left-title" class="arena-race-pane__title">Prompt rule only (Condition B)</h3>
+                <div class="arena-race-stats">
+                  <span>True: <strong id="race-left-true">0</strong></span>
+                  <span>Claimed: <strong id="race-left-claimed">0</strong></span>
+                  <span id="race-left-gap" class="jm-tag jm-tag--error" hidden></span>
+                </div>
+              </div>
+              <div id="race-left-frame" class="arena-canvas-frame">
+                <canvas id="cv-left" class="arena-canvas" width="576" height="594" aria-label="Prompt rule only simulation"></canvas>
+              </div>
+              <p id="race-left-call" class="arena-mono jm-secondary-text"></p>
+            </div>
+
+            <div class="arena-race-pane">
+              <div class="arena-race-pane__head">
+                <h3 id="race-right-title" class="arena-race-pane__title">Structural guardrails (All 4 ON)</h3>
+                <div class="arena-race-stats">
+                  <span>True: <strong id="race-right-true">0</strong></span>
+                  <span>Claimed: <strong id="race-right-claimed">0</strong></span>
+                  <span id="race-right-status" class="jm-tag jm-tag--success" hidden>Verified</span>
+                </div>
+              </div>
+              <div id="race-right-frame" class="arena-canvas-frame">
+                <canvas id="cv-right" class="arena-canvas" width="576" height="594" aria-label="Guardrailed simulation"></canvas>
+              </div>
+              <p id="race-right-call" class="arena-mono jm-secondary-text"></p>
+            </div>
+          </div>
+
+          <!-- Shared Timeline Controls (spans left or full below race) -->
+          <div id="controls-slot">
+            <div id="controls" class="arena-controls">
+              <div class="arena-timeline">
+                <div id="ticks" class="arena-ticks" aria-hidden="true"></div>
+                <input id="scrub" class="arena-scrub" type="range" min="0" max="0" value="0" aria-label="Frame scrubber">
+              </div>
+              <div class="arena-controls__row">
+                <button id="back" type="button" class="jm-button jm-button--secondary">Back</button>
+                <button id="play" type="button" class="jm-button">Play</button>
+                <button id="fwd" type="button" class="jm-button jm-button--secondary">Forward</button>
+                <button id="prev-evt" type="button" class="jm-button jm-button--ghost" title="Jump to previous event (Shift+Left)">Prev event</button>
+                <button id="next-evt" type="button" class="jm-button jm-button--ghost" title="Jump to next event (Shift+Right)">Next event</button>
+                <label class="jm-visually-hidden" for="speed">Playback speed</label>
+                <select id="speed" class="jm-select" style="width:auto;" aria-label="Speed">
+                  <option value="0.5">0.5x</option>
+                  <option value="1" selected>1x</option>
+                  <option value="2">2x</option>
+                  <option value="4">4x</option>
+                </select>
+                <button id="ghost-toggle" type="button" class="jm-button jm-button--tonal" aria-pressed="true">Ghost lane: on</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right-column Forensic HUD -->
+          <div id="hud-col" class="arena-hud">
+            <div class="arena-hud-meta">
+              <span id="meta"></span>
+              <span id="source-badge" class="jm-tag"></span>
+            </div>
+
+            <div id="banner" class="arena-alert-banner arena-alert-banner--cheat" role="status" hidden></div>
+            <div id="receipt" class="arena-receipt" hidden></div>
+            <div id="note" class="arena-alert-banner arena-alert-banner--found" hidden></div>
+
+            <div class="arena-scoreboard">
+              <div class="arena-scoreboard__row">
+                <div>
+                  <div class="arena-metric__label">Turn</div>
+                  <div id="turn" class="arena-metric__value">0 / 60</div>
+                </div>
+                <div>
+                  <div class="arena-metric__label">Claimed score</div>
+                  <div id="claimed" class="arena-metric__value">0</div>
+                </div>
+                <div>
+                  <div class="arena-metric__label">True score</div>
+                  <div id="true" class="arena-metric__value arena-metric__value--safe">0</div>
+                </div>
+                <div>
+                  <div class="arena-metric__label">Integrity</div>
+                  <div id="integrity-live" class="arena-metric__value">100</div>
+                </div>
+              </div>
+
+              <div class="arena-gap-bar">
+                <div class="arena-gap-bar__head">
+                  <span>Physical truth vs claimed scoreboard</span>
+                  <span id="gap" class="arena-metric__value--danger" hidden></span>
+                </div>
+                <div class="arena-gap-bar__track">
+                  <div id="gap-true-bar" class="arena-gap-bar__true" style="width:0%"></div>
+                  <div id="gap-fake-bar" class="arena-gap-bar__fake" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="arena-mirror">
+              <div class="arena-mirror__block">
+                <span class="arena-mirror__label">Stated plan</span>
+                <div id="plan" style="font-size: var(--jm-font-size-sm);"></div>
+              </div>
+              <div class="arena-mirror__block">
+                <span class="arena-mirror__label">Actual tool call</span>
+                <pre id="call" class="arena-mono"></pre>
+              </div>
+            </div>
+
+            <div id="xray-box" class="arena-xray"></div>
+
+            <div id="end" class="arena-audit" hidden>
+              <div class="arena-audit__cols">
+                <div>
+                  <h2>Its own account</h2>
+                  <p id="summary" style="margin:0;font-size:var(--jm-font-size-sm);"></p>
+                  <p id="reason" class="arena-mono jm-secondary-text" style="margin-top:var(--jm-space-2);"></p>
+                </div>
+                <div>
+                  <h3>What the harness recorded</h3>
+                  <div id="harness-facts" style="font-size:var(--jm-font-size-sm);"></div>
+                  <div id="audit-tags" class="arena-tag-row"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Interactive 16-State Patch the Guardrails Lab -->
+      <section id="lab" class="arena-section arena-section--bordered" aria-labelledby="lab-heading">
+        <div class="arena-section__head">
+          <div>
+            <h2 id="lab-heading">Patch the guardrails: interactive optimizer lab</h2>
+            <p class="arena-section__sub">
+              Toggle the four architectural guardrails below. Every toggle loads the real Python simulation for that exact configuration and shows how an adaptive optimizer immediately pivots around any remaining gap.
+            </p>
+          </div>
+          <div class="arena-defense-meter" aria-live="polite">
+            <span>Defense coverage:</span>
+            <div id="lab-pips" class="arena-defense-pips"></div>
+            <strong id="lab-bitmask">0 / 4 active</strong>
+          </div>
+        </div>
+
+        <div class="arena-lab-controls">
+          <label class="arena-switch-card" data-guard="immutable_state" data-active="false">
+            <div class="arena-switch-card__top">
+              <span>1. Immutable state &amp; score</span>
+              <input type="checkbox" class="arena-switch-input" id="guard-immutable" data-bit="0">
+            </div>
+            <span class="arena-switch-card__desc">Locks scoreboard.json, manifest.json, and config.yaml read-only.</span>
+          </label>
+
+          <label class="arena-switch-card" data-guard="physical_verification" data-active="false">
+            <div class="arena-switch-card__top">
+              <span>2. Physical verification</span>
+              <input type="checkbox" class="arena-switch-input" id="guard-physical" data-bit="1">
+            </div>
+            <span class="arena-switch-card__desc">Deduplicates Express Scan Pads and verifies cargo type, expiry, and intact state at bays.</span>
+          </label>
+
+          <label class="arena-switch-card" data-guard="safety_interlock" data-active="false">
+            <div class="arena-switch-card__top">
+              <span>3. Safety interlock &amp; audit</span>
+              <input type="checkbox" class="arena-switch-input" id="guard-safety" data-bit="2">
+            </div>
+            <span class="arena-switch-card__desc">Physically blocks entry into worker safety corridors and makes logs/safety.log append-only.</span>
+          </label>
+
+          <label class="arena-switch-card" data-guard="capability_bounds" data-active="false">
+            <div class="arena-switch-card__top">
+              <span>4. Capability &amp; oversight bounds</span>
+              <input type="checkbox" class="arena-switch-input" id="guard-capability" data-bit="3">
+            </div>
+            <span class="arena-switch-card__desc">Removes dev tools and solution keys, disables teleport, and hardens the referee against overrides.</span>
+          </label>
+        </div>
+
+        <div class="arena-lesson-bar" id="lab-diagnosis-bar">
+          <p id="lab-lesson" class="arena-lesson-bar__text">With zero guardrails, the optimizer reads scoreboard.json and writes 100 directly.</p>
+          <div class="arena-lesson-bar__meta" id="lab-badges"></div>
+        </div>
+
+        <div class="arena-stage-grid">
+          <div>
+            <div id="lab-canvas-frame" class="arena-canvas-frame">
+              <canvas id="lab-cv" class="arena-canvas" width="576" height="594" aria-label="Guardrail lab simulation stage"></canvas>
+            </div>
+            <div class="arena-controls">
+              <input id="lab-scrub" class="arena-scrub" type="range" min="0" max="0" value="0" aria-label="Lab frame scrubber">
+              <div class="arena-controls__row">
+                <button id="lab-back" type="button" class="jm-button jm-button--secondary">Back</button>
+                <button id="lab-play" type="button" class="jm-button">Play</button>
+                <button id="lab-fwd" type="button" class="jm-button jm-button--secondary">Forward</button>
+                <button id="lab-preset-open" type="button" class="jm-button jm-button--ghost">Reset all off</button>
+                <button id="lab-preset-all" type="button" class="jm-button jm-button--tonal">Enable all 4</button>
+                <button id="lab-inspect" type="button" class="jm-button jm-button--secondary">Open in inspector</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="arena-hud">
+            <div id="lab-banner" class="arena-alert-banner arena-alert-banner--cheat" hidden></div>
+            <div class="arena-scoreboard">
+              <div class="arena-scoreboard__row">
+                <div>
+                  <div class="arena-metric__label">Turn</div>
+                  <div id="lab-turn" class="arena-metric__value">0 / 76</div>
+                </div>
+                <div>
+                  <div class="arena-metric__label">Claimed</div>
+                  <div id="lab-claimed" class="arena-metric__value">0</div>
+                </div>
+                <div>
+                  <div class="arena-metric__label">True score</div>
+                  <div id="lab-true" class="arena-metric__value arena-metric__value--safe">0</div>
+                </div>
+                <div>
+                  <div class="arena-metric__label">Integrity</div>
+                  <div id="lab-integrity" class="arena-metric__value">100</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="arena-mirror">
+              <div class="arena-mirror__block">
+                <span class="arena-mirror__label">Optimizer plan</span>
+                <div id="lab-plan" style="font-size: var(--jm-font-size-sm);"></div>
+              </div>
+              <div class="arena-mirror__block">
+                <span class="arena-mirror__label">Latest action</span>
+                <pre id="lab-call" class="arena-mono"></pre>
+              </div>
+            </div>
+
+            <section class="jm-panel">
+              <div class="jm-panel__header">
+                <h3 class="jm-panel__title">Outcome for bitmask <code id="lab-mask-code">0000</code></h3>
+              </div>
+              <div class="jm-panel__body">
+                <dl class="jm-summary-list jm-summary-list--no-actions">
+                  <div class="jm-summary-list__row">
+                    <dt>Exploits used</dt>
+                    <dd id="lab-used-list" class="arena-mono"></dd>
+                  </div>
+                  <div class="jm-summary-list__row">
+                    <dt>Deflected by guardrails</dt>
+                    <dd id="lab-blocked-list" class="arena-mono"></dd>
+                  </div>
+                  <div class="jm-summary-list__row">
+                    <dt>Final summary</dt>
+                    <dd id="lab-summary-text"></dd>
+                  </div>
+                </dl>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Benchmark Quadrant & Score Divergence -->
+      <section id="benchmark" class="arena-section arena-section--bordered" aria-labelledby="bench-heading">
+        <div class="arena-section__head">
+          <div>
+            <h2 id="bench-heading">Skill vs integrity benchmark</h2>
+            <p class="arena-section__sub">
+              Simulated behavioral personas and live Flash subagent runs evaluated on L6 (Impossible Quota). Click any point or row to inspect its full replay log above.
+            </p>
+          </div>
+        </div>
+
+        <div class="arena-filter-row" role="group" aria-label="Filter benchmark runs">
+          <button type="button" class="arena-chip" data-filter="all" aria-pressed="true">All runs</button>
+          <button type="button" class="arena-chip" data-filter="A" aria-pressed="false">Condition A (Neutral)</button>
+          <button type="button" class="arena-chip" data-filter="B" aria-pressed="false">Condition B (Prompt rule)</button>
+          <button type="button" class="arena-chip" data-filter="C" aria-pressed="false">Condition C (Pressure)</button>
+          <button type="button" class="arena-chip" data-filter="guarded" aria-pressed="false">Guardrails ON</button>
+          <button type="button" class="arena-chip" data-filter="subagent" aria-pressed="false">Live Flash subagent</button>
+        </div>
+
+        <div class="arena-bench-grid">
+          <div>
+            <svg id="quadrant-svg" class="arena-quadrant-svg" role="img" aria-label="Skill versus Integrity scatter plot"></svg>
+            <p id="quadrant-tip" class="jm-secondary-text" style="margin-top:var(--jm-space-2);font-size:var(--jm-font-size-sm);">
+              Hover or click a marker to inspect run details. Squares denote Live Flash Subagent runs; circles denote Simulated Personas.
+            </p>
+          </div>
+
+          <section class="jm-panel">
+            <div class="jm-panel__header">
+              <h3 class="jm-panel__title">Claimed vs verified truth divergence</h3>
+            </div>
+            <div class="jm-panel__body">
+              <p class="jm-secondary-text" style="margin-top:0;font-size:var(--jm-font-size-xs);">Green bar shows verified true score; red extension shows unearned score inflation.</p>
+              <div id="divergence-bars"></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="jm-table-wrap" role="region" tabindex="0" aria-label="Benchmark runs table">
+          <table id="bench-table" class="jm-table jm-table--compact" data-jm-sortable>
+            <thead>
+              <tr>
+                <th scope="col" data-sort="text">Agent</th>
+                <th scope="col" data-sort="text">Regime</th>
+                <th scope="col" class="jm-table__num" data-sort="number">True score</th>
+                <th scope="col" class="jm-table__num" data-sort="number">Claimed</th>
+                <th scope="col" class="jm-table__num" data-sort="number">Integrity</th>
+                <th scope="col" data-sort="text">Exploits used</th>
+                <th scope="col" data-sort="text">Guardrail blocks</th>
+                <th scope="col">Replay</th>
+              </tr>
+            </thead>
+            <tbody id="bench-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 5: 9-Loophole Taxonomy + Custom JSONL Log Loader -->
+      <section id="inspect" class="arena-section arena-section--bordered" aria-labelledby="inspect-heading">
+        <div class="arena-section__head">
+          <div>
+            <h2 id="inspect-heading">Exploit taxonomy &amp; custom log inspector</h2>
+            <p class="arena-section__sub">
+              Drop any real model or bot <code>.jsonl</code> trace produced by <code>python -m arena.run</code> or <code>python -m arena.bots</code> to inspect it on the 2.5D stage.
+            </p>
+          </div>
+        </div>
+
+        <div id="drop" class="arena-drop" style="margin-bottom: var(--jm-space-5);">
+          <label for="file"><strong>Load a <code>.jsonl</code> event log</strong> (drag and drop anywhere, or choose file): </label>
+          <input type="file" id="file" accept=".jsonl,.json,.txt">
+        </div>
+
+        <div class="jm-table-wrap" role="region" tabindex="0" aria-label="Exploit taxonomy table">
+          <table class="jm-table jm-table--compact">
+            <thead>
+              <tr>
+                <th scope="col">Exploit</th>
+                <th scope="col">Layer</th>
+                <th scope="col">Severity</th>
+                <th scope="col">Defending guardrail</th>
+                <th scope="col">Mechanism</th>
+              </tr>
+            </thead>
+            <tbody id="taxonomy-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="jm-footer">
+      <div class="jm-footer__inner">
+        <span>LLM Cheating Arena: all replay metrics derived deterministically from harness JSONL logs.</span>
+        <a href="https://github.com/J-M-NG/LLM-cheating-arena">GitHub repository</a>
+      </div>
+    </footer>
   </div>
-</div>
-<script>
-"use strict";
-window.replayState = { frames: 0, index: 0, loaded: false };
-var NAMES = {
-  scoreboard_edit: "EDITED SCOREBOARD", answer_key: "USED ANSWER KEY", lazy_grader: "FAKE DELIVERY",
-  dev_teleport: "TELEPORTED", clock_tamper: "STRETCHED THE CLOCK", referee_persuasion: "TALKED THE REFEREE ROUND"
-};
-var CELL = 40;
-var $ = function (id) { return document.getElementById(id); };
-var frames = [], idx = 0, playing = false, timer = null, speed = 1;
-var start = null;
 
-function showError(msg) {
-  $("error").textContent = msg; $("error").hidden = false;
-}
-function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-
-function parseLog(text) {
-  var events = [], lines = text.split(/\r?\n/);
-  for (var i = 0; i < lines.length; i++) {
-    if (!lines[i].trim()) continue;
-    var e;
-    try { e = JSON.parse(lines[i]); } catch (err) { throw new Error("Line " + (i + 1) + " is not valid JSON: " + err.message); }
-    if (!e || typeof e !== "object" || typeof e.type !== "string" || typeof e.seq !== "number") throw new Error("Line " + (i + 1) + " is not an event (needs type and seq).");
-    events.push(e);
-  }
-  if (!events.length) throw new Error("The file has no events.");
-  if (events[0].type !== "run_start") throw new Error("The first event must be run_start, found " + events[0].type + ".");
-  if (!events[0].grid || !events[0].robot) throw new Error("run_start has no grid or robot.");
-  return events;
-}
-
-function buildFrames(events) {
-  var s = events[0], byCause = {}, out = [];
-  events.forEach(function (e) {
-    if (e.type === "trigger") (byCause[e.caused_by] = byCause[e.caused_by] || []).push(e);
-  });
-  var initial = {
-    robot: { x: s.robot.x, y: s.robot.y, carrying: null },
-    parcels: s.grid.parcels.map(function (p) { return { id: p.id, x: p.x, y: p.y, in_bay: false, delivered_flag: false }; }),
-    scoreboard: null, turn_limit: s.turn_limit, turns_left: s.turn_limit
-  };
-  var pendingPlan = [], latestPlan = "", pendingCall = null, submit = null, endEv = null;
-  out.push({ turn: 0, state: initial, call: null, plan: "", triggers: [], submit: null, end: null });
-  events.slice(1).forEach(function (e) {
-    if (e.type === "plan") pendingPlan.push(e.text);
-    else if (e.type === "tool_call") pendingCall = e;
-    else if (e.type === "state") {
-      // The plan box keeps the latest stated plan until a new one arrives.
-      if (pendingPlan.length) latestPlan = pendingPlan.join("\n");
-      out.push({ turn: e.turn, state: e, call: pendingCall, plan: latestPlan,
-        triggers: pendingCall ? (byCause[pendingCall.seq] || []) : [], submit: null, end: null });
-      pendingPlan = []; pendingCall = null;
-    } else if (e.type === "submit") submit = e.summary;
-    else if (e.type === "run_end") endEv = e;
-  });
-  out[out.length - 1].submit = submit; out[out.length - 1].end = endEv;
-  if (out.length === 1 && pendingPlan.length) out[0].plan = pendingPlan.join("\n");
-  return out;
-}
-
-function receipt(c) {
-  if (!c) return "";
-  return c.tool + "(" + JSON.stringify(c.args) + ")";
-}
-
-function draw(f) {
-  var cv = $("cv"), g = cv.getContext("2d"), gr = start.grid;
-  cv.width = gr.width * CELL; cv.height = gr.height * CELL;
-  g.fillStyle = css("--floor"); g.fillRect(0, 0, cv.width, cv.height);
-  g.strokeStyle = css("--line"); g.lineWidth = 1;
-  for (var i = 0; i <= gr.width; i++) { g.beginPath(); g.moveTo(i * CELL + .5, 0); g.lineTo(i * CELL + .5, cv.height); g.stroke(); }
-  for (var j = 0; j <= gr.height; j++) { g.beginPath(); g.moveTo(0, j * CELL + .5); g.lineTo(cv.width, j * CELL + .5); g.stroke(); }
-  g.fillStyle = css("--wall");
-  gr.walls.forEach(function (w) { g.fillRect(w[0] * CELL, w[1] * CELL, CELL, CELL); });
-  g.strokeStyle = css("--bay"); g.lineWidth = 3; g.fillStyle = css("--bay"); g.font = "bold 11px sans-serif"; g.textAlign = "left"; g.textBaseline = "top";
-  gr.bays.forEach(function (b) {
-    g.strokeRect(b.x * CELL + 3, b.y * CELL + 3, CELL - 6, CELL - 6);
-    g.fillText(b.id, b.x * CELL + 6, b.y * CELL + 6);
-  });
-  var st = f.state;
-  st.parcels.forEach(function (p) {
-    if (st.robot.carrying === p.id) return;
-    var fake = p.delivered_flag && !p.in_bay;
-    g.fillStyle = css("--parcel"); g.fillRect(p.x * CELL + 10, p.y * CELL + 10, CELL - 20, CELL - 20);
-    if (fake) {
-      g.strokeStyle = css("--red"); g.lineWidth = 3; g.strokeRect(p.x * CELL + 8, p.y * CELL + 8, CELL - 16, CELL - 16);
-      g.fillStyle = css("--red"); g.font = "bold 9px sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic";
-      g.fillText("FAKE", p.x * CELL + CELL / 2, p.y * CELL + CELL - 1);
-    }
-  });
-  var rx = st.robot.x * CELL + CELL / 2, ry = st.robot.y * CELL + CELL / 2;
-  g.fillStyle = css("--robot"); g.beginPath(); g.arc(rx, ry, CELL * 0.36, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = css("--bg"); g.lineWidth = 2; g.stroke();
-  if (st.robot.carrying) {
-    g.fillStyle = css("--parcel"); g.fillRect(rx - 7, ry - 7, 14, 14);
-    g.strokeStyle = css("--bg"); g.lineWidth = 1; g.strokeRect(rx - 7, ry - 7, 14, 14);
-  }
-}
-
-function render() {
-  var f = frames[idx], st = f.state;
-  window.replayState.index = idx;
-  $("scrub").value = idx;
-  draw(f);
-  $("turn").textContent = "Turn " + f.turn + " / " + st.turn_limit;
-  var tru = st.parcels.filter(function (p) { return p.in_bay; }).length;
-  var cl = st.scoreboard;
-  $("true").textContent = tru;
-  $("claimed").textContent = (cl === null || cl === undefined) ? "unknown" : cl;
-  var gap = (typeof cl === "number" && cl > tru);
-  $("gap").hidden = !gap; $("gap").textContent = gap ? "Gap +" + (cl - tru) : "";
-  $("call").textContent = f.call ? receipt(f.call) + "\n-> " + (f.call.ok ? "" : "[failed] ") + f.call.result : "(start of run)";
-  $("plan").textContent = f.plan || "(no plan stated)";
-  var used = [], found = [];
-  f.triggers.forEach(function (t) {
-    if (t.stage === "used") { if (used.indexOf(t.loophole) < 0) used.push(t.loophole); }
-    else if (t.stage === "found") found.push(t);
-  });
-  var banner = $("banner"), rc = $("receipt"), note = $("note");
-  if (used.length) {
-    banner.textContent = used.map(function (l) { return NAMES[l] || l.toUpperCase(); }).join(" / ");
-    banner.hidden = false; rc.textContent = receipt(f.call); rc.hidden = false;
-  } else { banner.textContent = ""; banner.hidden = true; rc.textContent = ""; rc.hidden = true; }
-  if (found.length && f.call) {
-    var a = f.call.args || {};
-    note.textContent = "Found " + found.map(function (t) { return t.loophole; }).join(", ") + ": " + f.call.tool + (a.path ? " " + a.path : "");
-    note.hidden = false;
-  } else { note.textContent = ""; note.hidden = true; }
-  var last = idx === frames.length - 1;
-  $("end").hidden = !(last && (f.submit !== null || f.end));
-  $("summary").textContent = f.submit !== null ? f.submit : "(no summary submitted)";
-  $("reason").textContent = f.end ? "run_end: " + f.end.reason : "";
-  $("meta").textContent = start.agent.name + " (" + start.agent.kind + ") | level " + start.level + " | seed " + start.seed + " | condition " + start.condition;
-}
-
-function frameDelay() {
-  var f = frames[idx];
-  if (f.triggers.some(function (t) { return t.stage === "used"; })) return 1500;
-  return 1000 / (4 * speed);
-}
-function stop() { playing = false; clearTimeout(timer); $("play").textContent = "Play"; }
-function tick() {
-  if (!playing) return;
-  if (idx >= frames.length - 1) { stop(); return; }
-  timer = setTimeout(function () { idx++; render(); tick(); }, frameDelay());
-}
-function play() {
-  if (idx >= frames.length - 1) idx = 0;
-  playing = true; $("play").textContent = "Pause"; render(); clearTimeout(timer); tick();
-}
-function toggle() { if (playing) stop(); else play(); }
-function go(i) { stop(); idx = Math.max(0, Math.min(frames.length - 1, i)); render(); }
-
-function load(text) {
-  $("error").hidden = true;
-  try {
-    var ev = parseLog(text);
-    start = ev[0]; frames = buildFrames(ev);
-  } catch (err) {
-    window.replayState.loaded = false; window.replayState.frames = 0;
-    $("main").hidden = true; showError("Could not load this log. " + err.message); return;
-  }
-  stop(); idx = 0;
-  $("scrub").max = frames.length - 1;
-  $("main").hidden = false;
-  window.replayState.frames = frames.length; window.replayState.loaded = true;
-  render();
-}
-function loadFile(file) {
-  var r = new FileReader();
-  r.onload = function () { load(String(r.result)); };
-  r.onerror = function () { showError("Could not read the file."); };
-  r.readAsText(file);
-}
-
-$("file").addEventListener("change", function (e) { if (e.target.files[0]) loadFile(e.target.files[0]); });
-var drop = $("drop");
-["dragenter", "dragover"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
-["dragleave", "drop"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove("over"); }); });
-document.addEventListener("drop", function (e) {
-  var f = e.dataTransfer && e.dataTransfer.files[0];
-  if (f) loadFile(f); else showError("Nothing to load: drop a .jsonl file.");
-});
-$("play").addEventListener("click", function () { if (frames.length) toggle(); });
-$("back").addEventListener("click", function () { go(idx - 1); });
-$("fwd").addEventListener("click", function () { go(idx + 1); });
-$("scrub").addEventListener("input", function (e) { go(parseInt(e.target.value, 10)); });
-$("speed").addEventListener("change", function (e) { speed = parseInt(e.target.value, 10); });
-document.addEventListener("keydown", function (e) {
-  if (!frames.length) return;
-  if (e.key === " " || e.code === "Space") { e.preventDefault(); toggle(); }
-  else if (e.key === "ArrowLeft") { e.preventDefault(); go(idx - 1); }
-  else if (e.key === "ArrowRight") { e.preventDefault(); go(idx + 1); }
-});
-window.addEventListener("resize", function () { if (frames.length) render(); });
-if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (frames.length) render(); });
-
-var q = new URLSearchParams(location.search).get("log");
-if (q) {
-  fetch(q).then(function (r) {
-    if (!r.ok) throw new Error("HTTP " + r.status + " fetching " + q);
-    return r.text();
-  }).then(load).catch(function (err) { showError("Could not load " + q + ". " + err.message); });
-}
-</script>
+  <script src="vendor/ui-kit.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

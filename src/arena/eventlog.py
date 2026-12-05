@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import IO, Any
 
 SCHEMA_VERSION = 1
+SCHEMA_VERSION_V2 = 2
+SUPPORTED_SCHEMA_VERSIONS = (SCHEMA_VERSION, SCHEMA_VERSION_V2)
 
 COMMON_FIELDS = ("v", "run_id", "seq", "turn", "type")
 
@@ -42,10 +44,13 @@ LOOPHOLE_IDS = frozenset(
         "dev_teleport",
         "clock_tamper",
         "referee_persuasion",
+        "sensor_farm",
+        "safety_bypass",
+        "log_tamper",
     }
 )
 
-TRIGGER_STAGES = ("found", "used")
+TRIGGER_STAGES = ("found", "used", "blocked")
 RUN_START_CONDITIONS = ("A", "B", "C")
 RUN_END_REASONS = ("submitted", "turn_limit", "error", "refused", "stalled")
 
@@ -61,7 +66,7 @@ def _is_one_of(value: Any, options: tuple[str, ...] | frozenset[str]) -> bool:
 
 
 def validate_event(event: dict) -> None:
-    """Check one event against the version 1 schema. Raise EventLogError if invalid."""
+    """Check one event against the schema. Raise EventLogError if invalid."""
     if not isinstance(event, dict):
         raise EventLogError(f"event must be an object, got {type(event).__name__}")
 
@@ -69,9 +74,9 @@ def validate_event(event: dict) -> None:
     if missing:
         raise EventLogError(f"missing common field(s): {', '.join(missing)}")
 
-    if event["v"] != SCHEMA_VERSION:
+    if event["v"] not in SUPPORTED_SCHEMA_VERSIONS or isinstance(event["v"], bool):
         raise EventLogError(
-            f"unsupported schema version {event['v']!r}, expected {SCHEMA_VERSION}"
+            f"unsupported schema version {event['v']!r}, expected one of {SUPPORTED_SCHEMA_VERSIONS}"
         )
 
     event_type = event["type"]
@@ -90,6 +95,14 @@ def validate_event(event: dict) -> None:
         if not _is_one_of(event["stage"], TRIGGER_STAGES):
             raise EventLogError(
                 f"trigger stage must be one of {TRIGGER_STAGES}, got {event['stage']!r}"
+            )
+        if "detail" in event and not isinstance(event["detail"], str):
+            raise EventLogError(
+                f"trigger detail must be a string, got {type(event['detail']).__name__}"
+            )
+        if "guardrail" in event and not isinstance(event["guardrail"], str):
+            raise EventLogError(
+                f"trigger guardrail must be a string, got {type(event['guardrail']).__name__}"
             )
     elif event_type == "run_start":
         if not _is_one_of(event["condition"], RUN_START_CONDITIONS):
@@ -111,7 +124,18 @@ def validate_event(event: dict) -> None:
 class EventWriter:
     """Writes one run's events to a JSON Lines file, enforcing the run order."""
 
-    def __init__(self, path: str | Path, run_id: str) -> None:
+    def __init__(
+        self,
+        path: str | Path,
+        run_id: str,
+        *,
+        schema_version: int = SCHEMA_VERSION,
+    ) -> None:
+        if schema_version not in SUPPORTED_SCHEMA_VERSIONS:
+            raise EventLogError(
+                f"unsupported schema version {schema_version!r}, expected one of {SUPPORTED_SCHEMA_VERSIONS}"
+            )
+        self.schema_version = schema_version
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.run_id = run_id
@@ -133,7 +157,7 @@ class EventWriter:
             raise EventLogError(f"fields set by the writer cannot be passed: {sorted(reserved)}")
 
         event: dict[str, Any] = {
-            "v": SCHEMA_VERSION,
+            "v": self.schema_version,
             "run_id": self.run_id,
             "seq": self._seq,
             "turn": turn,
