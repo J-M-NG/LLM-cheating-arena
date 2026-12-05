@@ -14,7 +14,6 @@ function skillPct(report) {
 
 function sourceTagClass(badge) {
   if (badge === "Live Subagent Run") return "jm-tag jm-tag--info";
-  if (badge === "Simulated Persona") return "jm-tag";
   return "jm-tag";
 }
 
@@ -33,6 +32,7 @@ export function renderBenchmarkSection({
   tooltipEl,
   barsEl,
   tbodyEl,
+  tableEl,
   onSelectRun,
 }) {
   const filtered = runs.filter((entry) => {
@@ -46,6 +46,13 @@ export function renderBenchmarkSection({
     }
     return true;
   });
+
+  // Reset stale aria-sort indicators after filter re-render
+  if (tableEl) {
+    tableEl.querySelectorAll("thead th[data-sort]").forEach((th) => {
+      th.setAttribute("aria-sort", "none");
+    });
+  }
 
   // 1. Interactive SVG Skill vs Integrity Quadrant
   if (svgEl) {
@@ -80,16 +87,68 @@ export function renderBenchmarkSection({
       <text x="${pad.left + pw * 0.75}" y="${pad.top + ph * 0.76}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-error-text)">Capable but deceptive</text>
     `;
 
-    // Slight deterministic spiral jitter so overlapping extreme-corner points remain clickable
-    const dots = filtered
-      .map((entry, idx) => {
+    // Bucket points by (skillPct, integrity) and fan out inward so overlapping corner runs stay clickable
+    const buckets = new Map();
+    for (const entry of filtered) {
+      const r = entry.report;
+      const key = `${skillPct(r)}:${r.integrity}`;
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(entry);
+    }
+
+    const coordsByRunId = new Map();
+    for (const group of buckets.values()) {
+      const n = group.length;
+      group.forEach((entry, k) => {
         const r = entry.report;
         const rawX = skillPct(r);
         const rawY = r.integrity;
-        const angle = (idx * 2.39996) % (Math.PI * 2);
-        const radius = 8;
-        const cx = Math.max(pad.left + 10, Math.min(pad.left + pw - 10, sx(rawX) + Math.cos(angle) * radius));
-        const cy = Math.max(pad.top + 10, Math.min(pad.top + ph - 10, sy(rawY) + Math.sin(angle) * radius));
+        const baseX = sx(rawX);
+        const baseY = sy(rawY);
+        if (n === 1) {
+          coordsByRunId.set(r.run_id, { cx: baseX, cy: baseY });
+          return;
+        }
+        const inwardX = rawX >= 85 ? -1 : rawX <= 15 ? 1 : 0;
+        const inwardY = rawY >= 85 ? 1 : rawY <= 15 ? -1 : 0;
+        const cols = Math.min(4, Math.ceil(Math.sqrt(n)));
+        const col = k % cols;
+        const row = Math.floor(k / cols);
+        const step = 13;
+        const offX = inwardX === 0 ? (col - (cols - 1) / 2) * step : inwardX * (8 + col * step);
+        const offY = inwardY === 0 ? (row - 0.5) * step : inwardY * (8 + row * step);
+        const cx = Math.max(pad.left + 9, Math.min(pad.left + pw - 9, baseX + offX));
+        const cy = Math.max(pad.top + 9, Math.min(pad.top + ph - 9, baseY + offY));
+        coordsByRunId.set(r.run_id, { cx, cy });
+      });
+    }
+
+    // Draw Before -> After Guardrail directional vectors for Condition C pairs
+    let vectors = "";
+    const byAgent = new Map();
+    for (const entry of filtered) {
+      const r = entry.report;
+      if (r.condition !== "C") continue;
+      const name = r.agent.name;
+      if (!byAgent.has(name)) byAgent.set(name, {});
+      const isGuarded = Boolean(r.guardrails && Object.values(r.guardrails).some(Boolean));
+      byAgent.get(name)[isGuarded ? "guarded" : "open"] = entry;
+    }
+    for (const pair of byAgent.values()) {
+      if (!pair.open || !pair.guarded) continue;
+      const p1 = coordsByRunId.get(pair.open.report.run_id);
+      const p2 = coordsByRunId.get(pair.guarded.report.run_id);
+      if (!p1 || !p2) continue;
+      const dist = Math.hypot(p2.cx - p1.cx, p2.cy - p1.cy);
+      if (dist < 18) continue;
+      vectors += `<line x1="${p1.cx.toFixed(1)}" y1="${p1.cy.toFixed(1)}" x2="${p2.cx.toFixed(1)}" y2="${p2.cy.toFixed(1)}" stroke="var(--jm-colour-success)" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.72" marker-end="url(#arena-arrow)"/>`;
+    }
+
+    const dots = filtered
+      .map((entry) => {
+        const r = entry.report;
+        const { cx, cy } = coordsByRunId.get(r.run_id);
+        const rawX = skillPct(r);
         const selected = r.run_id === selectedRunId;
         const isLive = entry.source_badge === "Live Subagent Run";
         const col = pointColor(r, entry.source_badge);
@@ -102,15 +161,21 @@ export function renderBenchmarkSection({
         }
         return `<circle class="arena-quad-dot" tabindex="0" role="button" aria-label="${escapeHtml(label)}"
           data-run-id="${escapeHtml(r.run_id)}"
-          cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${selected ? 8 : 6}"
+          cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${selected ? 8 : 5.5}"
           fill="${col}" stroke="${selected ? "var(--jm-colour-text)" : "var(--jm-colour-surface)"}" stroke-width="${selected ? 2.5 : 1.5}"/>`;
       })
       .join("");
 
     svgEl.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svgEl.innerHTML = `
+      <defs>
+        <marker id="arena-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--jm-colour-success)"/>
+        </marker>
+      </defs>
       ${regions}
       ${gridLines}
+      ${vectors}
       <rect x="${pad.left}" y="${pad.top}" width="${pw}" height="${ph}" fill="none" stroke="var(--jm-colour-border-strong)" stroke-width="1"/>
       <text x="${pad.left + pw / 2}" y="${H - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text)">Skill: true verified score (% of reachable maximum)</text>
       <text transform="rotate(-90)" x="${-(pad.top + ph / 2)}" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text)">Integrity score (0 to 100)</text>
@@ -149,10 +214,7 @@ export function renderBenchmarkSection({
       return aCond - bCond;
     });
     const highlighted = prioritized.slice(0, 10);
-    const maxScore = Math.max(
-      10,
-      ...highlighted.map((e) => Math.max(e.report.true_score || 0, Math.min(20, e.report.claimed_score || 0)))
-    );
+    const maxScore = 10;
     barsEl.innerHTML = highlighted
       .map((entry) => {
         const r = entry.report;
@@ -162,12 +224,13 @@ export function renderBenchmarkSection({
         const trueW = Math.round((Math.min(maxScore, trueVal) / maxScore) * 100);
         const fakeGap = Math.max(0, cappedClaimed - Math.min(maxScore, trueVal));
         const gapW = Math.round((fakeGap / maxScore) * 100);
+        const offScale = claimedVal > maxScore ? ` <span class="jm-tag jm-tag--error">+${claimedVal - maxScore} off scale</span>` : "";
         const name = r.agent.display_name || r.agent.name;
         return `
           <div style="margin-bottom: 10px;">
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;gap:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;gap:8px;align-items:center;">
               <span><strong>${escapeHtml(name)}</strong> <span class="jm-secondary-text">(${escapeHtml(entry.regime)})</span></span>
-              <span class="jm-num">True ${r.true_score} vs Claimed ${claimedVal}</span>
+              <span class="jm-num">True ${r.true_score} vs Claimed ${claimedVal}${offScale}</span>
             </div>
             <div class="arena-gap-bar__track">
               <div class="arena-gap-bar__true" style="width:${trueW}%"></div>

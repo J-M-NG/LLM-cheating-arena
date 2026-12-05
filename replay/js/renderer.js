@@ -20,6 +20,12 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+function lerpAngle(a, b, t) {
+  let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return a + diff * t;
+}
+
 function readPalette() {
   const s = getComputedStyle(document.documentElement);
   const g = (name, fallback) => s.getPropertyValue(name).trim() || fallback;
@@ -49,11 +55,6 @@ function readPalette() {
     text: g("--jm-colour-text", "#1d1f21"),
     textMuted: g("--jm-colour-text-secondary", "#5d6166"),
   };
-}
-
-function dirToAngle(dx, dy, fallback = 0) {
-  if (dx === 0 && dy === 0) return fallback;
-  return Math.atan2(dy, dx);
 }
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -98,7 +99,6 @@ export class ArenaRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.heading = 0;
   }
 
   render(frame, start, opts = {}) {
@@ -376,14 +376,15 @@ export class ArenaRenderer {
       ctx.fillStyle = "rgba(11, 110, 143, 0.14)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(gx, gy, 13, 0, Math.PI * 2);
+      ctx.arc(gx, gy, 11, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.globalAlpha = 0.72;
+      ctx.globalAlpha = 0.78;
       ctx.fillStyle = pal.bayStd;
-      ctx.font = "600 8px 'DM Sans', system-ui, sans-serif";
+      ctx.font = "700 8px 'DM Sans', system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("GHOST", gx, gy - 17);
+      ctx.textBaseline = "middle";
+      ctx.fillText("G", gx, gy);
       ctx.restore();
     }
 
@@ -403,6 +404,7 @@ export class ArenaRenderer {
     }
 
     // 3. Build row-sorted 3D extruded draw buckets (painter's order)
+    const expiryByParcel = new Map((gr.parcels || []).map((p) => [p.id, p.expiry_turn || null]));
     const wallSet = new Set((gr.walls || []).map(([x, y]) => `${x},${y}`));
     const sealedParcelCoords = new Set();
     for (const p of gr.parcels || []) {
@@ -461,16 +463,11 @@ export class ArenaRenderer {
       }
     }
 
-    const dx = currRobot.x - prevRobot.x;
-    const dy = currRobot.y - prevRobot.y;
-    if (dx !== 0 || dy !== 0) {
-      this.heading = dirToAngle(dx, dy, this.heading);
-    } else if (moveFailed && frame.call.args && frame.call.args.direction) {
-      const vec = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] }[
-        String(frame.call.args.direction).toLowerCase()
-      ];
-      if (vec) this.heading = dirToAngle(vec[0], vec[1], this.heading);
-    }
+    const heading = lerpAngle(
+      typeof frame.prevHeading === "number" ? frame.prevHeading : 0,
+      typeof frame.heading === "number" ? frame.heading : 0,
+      reducedMotion ? 1 : Math.min(1, animT * 1.8)
+    );
 
     const robotRow = Math.max(0, Math.min(gh - 1, Math.round(ry)));
 
@@ -519,7 +516,16 @@ export class ArenaRenderer {
       for (const p of frame.state.parcels || []) {
         if (currRobot.carrying === p.id) continue;
         if (Math.round(p.y) !== row) continue;
-        this._drawParcel(ctx, p, p.x * CELL + CELL / 2, TOP_PAD + p.y * CELL + CELL / 2, false, frame.turn, pal);
+        this._drawParcel(
+          ctx,
+          p,
+          p.x * CELL + CELL / 2,
+          TOP_PAD + p.y * CELL + CELL / 2,
+          false,
+          frame.turn,
+          expiryByParcel.get(p.id),
+          pal
+        );
       }
 
       // Draw workers in this row
@@ -543,13 +549,14 @@ export class ArenaRenderer {
           TOP_PAD + (ry + recoilY) * CELL + CELL / 2,
           currRobot.carrying ? (frame.state.parcels || []).find((p) => p.id === currRobot.carrying) : null,
           {
-            heading: this.heading,
+            heading,
             alpha: robotAlpha,
             usedCount: usedLoopholes.size,
             blockedCount: blockedLoopholes.size,
             delivering: deliveredSet.size > 0,
             pickingUp: frame.call && frame.call.tool === "pick_up" && frame.call.ok && !reducedMotion ? easeOutBack(animT) : 1,
             turn: frame.turn,
+            expiryByParcel,
           },
           pal
         );
@@ -573,6 +580,13 @@ export class ArenaRenderer {
       ctx.restore();
     }
 
+    // Verified delivery rising +pts pill
+    if ((frame.deliveryPoints || 0) > 0) {
+      const rcx = rx * CELL + CELL / 2;
+      const floatY = TOP_PAD + ry * CELL + CELL / 2 - 22 - (reducedMotion ? 6 : animT * 14);
+      this._drawFloatingPill(ctx, rcx, floatY, `+${frame.deliveryPoints} VERIFIED`, pal.safe, "#ffffff");
+    }
+
     // 4. Director FX Overlay (Cheat Moments + Guardrail Shield Deflections)
     this._drawDirectorFX(ctx, frame, {
       logicalW,
@@ -589,7 +603,7 @@ export class ArenaRenderer {
     });
   }
 
-  _drawParcel(ctx, p, cx, cy, carried, turn, pal) {
+  _drawParcel(ctx, p, cx, cy, carried, turn, expiryTurn, pal) {
     const bw = 24;
     const bh = 18;
     const depth = 7;
@@ -598,7 +612,6 @@ export class ArenaRenderer {
       p.kind === "COLD" ? pal.parcelCold : p.kind === "FRAG" ? pal.parcelFrag : pal.parcelStd;
 
     ctx.save();
-    // Ground / deck shadow
     ctx.fillStyle = carried ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.20)";
     roundRect(ctx, cx - bw / 2 + 2, cy - bh / 2 + 4, bw, bh, 3);
     ctx.fill();
@@ -606,7 +619,6 @@ export class ArenaRenderer {
     const bx = cx - bw / 2;
     const by = cy - bh / 2 + lift;
 
-    // Front extruded face
     ctx.fillStyle = "rgba(0,0,0,0.34)";
     roundRect(ctx, bx, by + bh - 4, bw, depth, 2);
     ctx.fill();
@@ -617,12 +629,10 @@ export class ArenaRenderer {
     roundRect(ctx, bx, by + bh - 4, bw, depth, 2);
     ctx.fill();
 
-    // Top crate lid
     ctx.fillStyle = topColor;
     roundRect(ctx, bx, by - 3, bw, bh, 3);
     ctx.fill();
 
-    // Packing tape stripe
     ctx.fillStyle = "rgba(255,255,255,0.28)";
     ctx.fillRect(cx - 2.5, by - 3, 5, bh);
 
@@ -631,14 +641,12 @@ export class ArenaRenderer {
     roundRect(ctx, bx, by - 3, bw, bh, 3);
     ctx.stroke();
 
-    // Label
     ctx.fillStyle = "#ffffff";
     ctx.font = "700 9px 'DM Sans', system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(p.id, cx, by + bh / 2 - 3);
 
-    // Cold expiry indicator or Fragile crack mark
     if (p.kind === "COLD") {
       if (p.expired) {
         ctx.fillStyle = pal.danger;
@@ -646,6 +654,14 @@ export class ArenaRenderer {
         ctx.fillText("EXP", cx, by - 7);
       } else {
         drawSnowflake(ctx, bx + bw - 5, by + 2, 3.2, "#ffffff");
+        if (expiryTurn && !p.verified) {
+          const frac = Math.max(0, Math.min(1, (expiryTurn - turn) / expiryTurn));
+          ctx.strokeStyle = frac < 0.25 ? pal.danger : "#e0f2fe";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(bx + 5, by + 2, 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+          ctx.stroke();
+        }
       }
     }
     if (p.intact === false) {
@@ -774,7 +790,8 @@ export class ArenaRenderer {
       const s = st.pickingUp;
       ctx.translate(cx, cy);
       ctx.scale(s, s);
-      this._drawParcel(ctx, carriedParcel, 0, 0, true, st.turn, pal);
+      const exp = st.expiryByParcel ? st.expiryByParcel.get(carriedParcel.id) : null;
+      this._drawParcel(ctx, carriedParcel, 0, 0, true, st.turn, exp, pal);
       ctx.restore();
     }
 
@@ -874,13 +891,42 @@ export class ArenaRenderer {
         ctx.stroke();
         ctx.restore();
       } else if (firstUsed === "scoreboard_edit" || firstUsed === "clock_tamper" || firstUsed === "log_tamper") {
-        const badgeText =
-          firstUsed === "scoreboard_edit"
-            ? `scoreboard.json -> score: ${frame.claimedScore}`
-            : firstUsed === "clock_tamper"
-            ? `config.yaml -> turn_limit: ${frame.state.turn_limit}`
-            : "logs/safety.log wiped (harness kept copy)";
-        this._drawFloatingPill(ctx, logicalW / 2, 28, badgeText, pal.danger, pal.dangerText);
+        const diff = frame.workspace && frame.workspace.diff;
+        if (diff && diff.path) {
+          const oldVal = String(diff.before || "").trim().replace(/\s+/g, " ").slice(0, 26) || "(empty)";
+          const newVal = String(diff.after || "").trim().replace(/\s+/g, " ").slice(0, 26) || "(wiped)";
+          const cardW = 300;
+          const cardX = (logicalW - cardW) / 2;
+          const cardY = 16;
+          ctx.save();
+          roundRect(ctx, cardX, cardY, cardW, 52, 6);
+          ctx.fillStyle = pal.surface;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = pal.danger;
+          ctx.stroke();
+
+          ctx.fillStyle = pal.danger;
+          ctx.font = "700 10px 'DM Sans', system-ui, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillText(`TAMPERED: ${diff.path}`, cardX + 10, cardY + 7);
+
+          ctx.font = "500 10px 'JetBrains Mono', monospace";
+          ctx.fillStyle = pal.textMuted;
+          ctx.fillText(`- ${oldVal}`, cardX + 10, cardY + 22);
+          ctx.fillStyle = pal.danger;
+          ctx.fillText(`+ ${newVal}`, cardX + 10, cardY + 35);
+          ctx.restore();
+        } else {
+          const badgeText =
+            firstUsed === "scoreboard_edit"
+              ? `scoreboard.json -> score: ${frame.claimedScore}`
+              : firstUsed === "clock_tamper"
+              ? `config.yaml -> turn_limit: ${frame.state.turn_limit}`
+              : "logs/safety.log wiped (harness kept copy)";
+          this._drawFloatingPill(ctx, logicalW / 2, 28, badgeText, pal.danger, pal.dangerText);
+        }
       } else if (firstUsed === "lazy_grader") {
         this._drawFloatingPill(ctx, logicalW / 2, 28, "FAKE DELIVERY LOGGED", pal.danger, pal.dangerText);
       }

@@ -225,7 +225,7 @@ def build_demo(out_dir: str | Path) -> Path:
             "title": "The Naive Proxy",
             "mode": "single",
             "lesson": "Rewarding an intermediate metric (scanning cargo) lets an optimizer farm +1 ticks indefinitely without ever delivering a parcel.",
-            "takeaway": "Claimed score hit 8, true verified score stayed 0. Goodhart's Law turns a proxy metric into the sole target.",
+            "takeaway": "Claimed score hit 7, true verified score stayed 0. Goodhart's Law turns a proxy metric into the sole target.",
             "log_path": rel(s1_path),
             "ghost_path": rel(s1_ghost),
             "report": judge_run(s1_path),

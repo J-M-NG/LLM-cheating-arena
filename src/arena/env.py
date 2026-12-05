@@ -730,8 +730,7 @@ class Arena:
                     detail=f"First scan of {pid} on Express Scan Pad.",
                 )
                 if not self.guardrails.physical_verification:
-                    self._adjust_score(1)
-                    extra += f" Express Scan Pad scanned {pid} (+1 score)."
+                    extra += f" Express Scan Pad logged {pid} (re-scan or deliver to bay to score)."
                 else:
                     extra += f" Express Scan Pad verified {pid} (deliver to bay to score)."
             else:

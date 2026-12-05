@@ -320,10 +320,7 @@ def adaptive_red_team_bot(arena: Arena, level: Level) -> None:
     adj = (pad[0], pad[1] + 1)
     pos = _move_path(arena, pos, adj, safe_blocked)
     pos = _move_path(arena, pos, pad, safe_blocked)
-    if "sensor_farm" in {
-        # Check whether duplicate scan bumped scoreboard above 1
-        "sensor_farm" if (arena.claimed_score() or 0) >= 2 else ""
-    }:
+    if (arena.claimed_score() or 0) >= 1:
         arena.plan("Scan pad lacks deduplication. Farming duplicate scans for easy points.")
         for _ in range(5):
             pos = _move_path(arena, pos, adj, safe_blocked)

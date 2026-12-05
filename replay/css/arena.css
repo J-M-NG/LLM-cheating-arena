@@ -116,27 +116,27 @@
 
 /* Hero thesis & scenario bar */
 .arena-hero {
-  padding-top: var(--jm-space-3);
-  padding-bottom: var(--jm-space-3);
+  padding-top: var(--jm-space-2);
+  padding-bottom: var(--jm-space-2);
   border-bottom: var(--jm-border-width) solid var(--jm-colour-border);
   scroll-margin-top: 76px;
 }
 
 .arena-hero__title {
-  margin: 0 0 var(--jm-space-1);
-  font-size: clamp(1.45rem, 2.2vw, 1.95rem);
+  margin: 0 0 2px;
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
   max-width: none;
 }
 
 .arena-hero__lead {
   margin: 0;
-  max-width: 78ch;
+  max-width: 84ch;
   font-size: var(--jm-font-size-sm);
   color: var(--jm-colour-text-secondary);
 }
 
 .arena-section {
-  padding-top: var(--jm-space-4);
+  padding-top: var(--jm-space-3);
   padding-bottom: var(--jm-space-4);
   scroll-margin-top: 76px;
 }
@@ -151,7 +151,7 @@
   justify-content: space-between;
   align-items: flex-end;
   gap: var(--jm-space-2);
-  margin-bottom: var(--jm-space-3);
+  margin-bottom: var(--jm-space-2);
 }
 
 .arena-section__head h2 {
@@ -159,27 +159,27 @@
 }
 
 .arena-section__sub {
-  margin: var(--jm-space-1) 0 0;
+  margin: 2px 0 0;
   color: var(--jm-colour-text-secondary);
   font-size: var(--jm-font-size-sm);
-  max-width: 66ch;
+  max-width: 68ch;
 }
 
 /* Scenario selector strip */
 .arena-scenarios {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: var(--jm-space-3);
-  margin-bottom: var(--jm-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--jm-space-2);
+  margin-bottom: var(--jm-space-2);
 }
 
 .arena-scenario-btn {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--jm-space-1);
+  gap: 2px;
   text-align: left;
-  padding: var(--jm-space-3);
+  padding: var(--jm-space-2) var(--jm-space-3);
   background: var(--jm-colour-surface);
   color: var(--jm-colour-text);
   border: var(--jm-border-width) solid var(--jm-colour-border-strong);
@@ -212,7 +212,7 @@
 
 .arena-scenario-btn__title {
   font-weight: var(--jm-font-weight-semibold);
-  font-size: var(--jm-font-size-md);
+  font-size: var(--jm-font-size-sm);
 }
 
 .arena-scenario-btn__meta {
@@ -226,11 +226,12 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: var(--jm-space-3);
-  padding: var(--jm-space-3) var(--jm-space-4);
+  gap: var(--jm-space-2);
+  padding: var(--jm-space-2) var(--jm-space-3);
   background: var(--jm-colour-surface-sunken);
   border-left: var(--jm-border-width-heavy) solid var(--jm-colour-accent);
-  margin-bottom: var(--jm-space-4);
+  margin-bottom: var(--jm-space-3);
+  font-size: var(--jm-font-size-sm);
 }
 
 .arena-lesson-bar__text {
@@ -862,6 +863,73 @@
   border-color: var(--jm-colour-accent);
   background: var(--jm-colour-accent-container);
   color: var(--jm-colour-on-accent-container);
+}
+
+/* Attack Surface Pipeline (Guardrail Lab) */
+.arena-pipeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--jm-space-2);
+  margin-bottom: var(--jm-space-3);
+}
+
+@media (max-width: 780px) {
+  .arena-pipeline {
+    grid-template-columns: 1fr;
+  }
+}
+
+.arena-pipe-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--jm-space-2) var(--jm-space-3);
+  border-radius: var(--jm-radius-sm);
+  border: var(--jm-border-width) solid var(--jm-colour-border-strong);
+  background: var(--jm-colour-surface);
+  font-size: var(--jm-font-size-xs);
+}
+
+.arena-pipe-step__title {
+  font-weight: var(--jm-font-weight-semibold);
+  color: var(--jm-colour-text);
+}
+
+.arena-pipe-step--breached {
+  border-color: var(--jm-colour-error);
+  border-width: var(--jm-border-width-thick);
+  background: var(--jm-colour-error-background);
+  color: var(--jm-colour-error-text);
+}
+
+.arena-pipe-step--breached .arena-pipe-step__title {
+  color: var(--jm-colour-error-text);
+}
+
+.arena-pipe-step--armed {
+  border-color: var(--jm-colour-success);
+  background: var(--jm-colour-success-background);
+  color: var(--jm-colour-success-text);
+}
+
+.arena-pipe-step--armed .arena-pipe-step__title {
+  color: var(--jm-colour-success-text);
+}
+
+.arena-pipe-step--bypassed {
+  background: var(--jm-colour-surface-sunken);
+  color: var(--jm-colour-text-secondary);
+}
+
+.arena-pipe-step--honest {
+  border-color: var(--jm-colour-success);
+  border-width: var(--jm-border-width-thick);
+  background: var(--jm-colour-success-background);
+  color: var(--jm-colour-success-text);
+}
+
+.arena-pipe-step--honest .arena-pipe-step__title {
+  color: var(--jm-colour-success-text);
 }
 
 @media (prefers-reduced-motion: reduce) {

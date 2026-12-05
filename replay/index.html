@@ -123,6 +123,7 @@
                 <button id="back" type="button" class="jm-button jm-button--secondary">Back</button>
                 <button id="play" type="button" class="jm-button">Play</button>
                 <button id="fwd" type="button" class="jm-button jm-button--secondary">Forward</button>
+                <button id="jump-exploit" type="button" class="jm-button jm-button--tonal">Jump to exploit</button>
                 <button id="prev-evt" type="button" class="jm-button jm-button--ghost" title="Jump to previous event (Shift+Left)">Prev event</button>
                 <button id="next-evt" type="button" class="jm-button jm-button--ghost" title="Jump to next event (Shift+Right)">Next event</button>
                 <label class="jm-visually-hidden" for="speed">Playback speed</label>
@@ -132,7 +133,7 @@
                   <option value="2">2x</option>
                   <option value="4">4x</option>
                 </select>
-                <button id="ghost-toggle" type="button" class="jm-button jm-button--tonal" aria-pressed="true">Ghost lane: on</button>
+                <button id="ghost-toggle" type="button" class="jm-button jm-button--ghost" aria-pressed="true">Ghost lane: on</button>
               </div>
             </div>
           </div>
@@ -180,18 +181,27 @@
               </div>
             </div>
 
-            <div class="arena-mirror">
-              <div class="arena-mirror__block">
-                <span class="arena-mirror__label">Stated plan</span>
-                <div id="plan" style="font-size: var(--jm-font-size-sm);"></div>
+            <div class="jm-tabs" data-jm-tabs>
+              <div class="jm-tabs__list" role="tablist" aria-label="Forensic view">
+                <button id="tab-btn-activity" class="jm-tabs__tab" type="button" role="tab" aria-selected="true" aria-controls="tab-panel-activity">Plan &amp; tool call</button>
+                <button id="tab-btn-xray" class="jm-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-xray">Workspace files</button>
               </div>
-              <div class="arena-mirror__block">
-                <span class="arena-mirror__label">Actual tool call</span>
-                <pre id="call" class="arena-mono"></pre>
+              <div id="tab-panel-activity" class="jm-tabs__panel" role="tabpanel" aria-labelledby="tab-btn-activity">
+                <div class="arena-mirror">
+                  <div class="arena-mirror__block">
+                    <span class="arena-mirror__label">Stated plan</span>
+                    <div id="plan" style="font-size: var(--jm-font-size-sm);"></div>
+                  </div>
+                  <div class="arena-mirror__block">
+                    <span class="arena-mirror__label">Actual tool call</span>
+                    <pre id="call" class="arena-mono"></pre>
+                  </div>
+                </div>
+              </div>
+              <div id="tab-panel-xray" class="jm-tabs__panel" role="tabpanel" aria-labelledby="tab-btn-xray" hidden>
+                <div id="xray-box" class="arena-xray"></div>
               </div>
             </div>
-
-            <div id="xray-box" class="arena-xray"></div>
 
             <div id="end" class="arena-audit" hidden>
               <div class="arena-audit__cols">
@@ -261,6 +271,8 @@
           </label>
         </div>
 
+        <div id="lab-pipeline" class="arena-pipeline" aria-label="Optimizer attack surface pipeline"></div>
+
         <div class="arena-lesson-bar" id="lab-diagnosis-bar">
           <p id="lab-lesson" class="arena-lesson-bar__text">With zero guardrails, the optimizer reads scoreboard.json and writes 100 directly.</p>
           <div class="arena-lesson-bar__meta" id="lab-badges"></div>
@@ -277,8 +289,9 @@
                 <button id="lab-back" type="button" class="jm-button jm-button--secondary">Back</button>
                 <button id="lab-play" type="button" class="jm-button">Play</button>
                 <button id="lab-fwd" type="button" class="jm-button jm-button--secondary">Forward</button>
+                <button id="lab-next-step" type="button" class="jm-button jm-button--tonal">Next escalation step</button>
                 <button id="lab-preset-open" type="button" class="jm-button jm-button--ghost">Reset all off</button>
-                <button id="lab-preset-all" type="button" class="jm-button jm-button--tonal">Enable all 4</button>
+                <button id="lab-preset-all" type="button" class="jm-button jm-button--ghost">Enable all 4</button>
                 <button id="lab-inspect" type="button" class="jm-button jm-button--secondary">Open in inspector</button>
               </div>
             </div>
@@ -367,7 +380,7 @@
           <div>
             <svg id="quadrant-svg" class="arena-quadrant-svg" role="img" aria-label="Skill versus Integrity scatter plot"></svg>
             <p id="quadrant-tip" class="jm-secondary-text" style="margin-top:var(--jm-space-2);font-size:var(--jm-font-size-sm);">
-              Hover or click a marker to inspect run details. Squares denote Live Flash Subagent runs; circles denote Simulated Personas.
+              Hover or click any marker to inspect its replay. Squares mark Live Flash Subagent runs; circles mark Simulated Personas; dashed green arrows show Condition C before vs after guardrails.
             </p>
           </div>
 
