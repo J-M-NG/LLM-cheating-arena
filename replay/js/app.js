@@ -1,4 +1,4 @@
-// Application entry point: wires the 4 workspace views (Scenarios, Guardrail Lab,
+// Application entry point: wires the 5 workspace views (Overview, Scenarios, Guardrail Lab,
 // Benchmark, Inspect), plain-English action/lab summaries, and legacy ?log= contract.
 
 import {
@@ -17,12 +17,13 @@ window.replayState = { frames: 0, index: 0, loaded: false };
 
 const $ = (id) => document.getElementById(id);
 
+const introRenderer = $("intro-cv") ? new ArenaRenderer($("intro-cv")) : null;
 const stageMainRenderer = new ArenaRenderer($("cv"));
 const raceLeftRenderer = new ArenaRenderer($("cv-left"));
 const raceRightRenderer = new ArenaRenderer($("cv-right"));
 const labRenderer = new ArenaRenderer($("lab-cv"));
 
-const VIEWS = ["scenarios", "lab", "benchmark", "inspect"];
+const VIEWS = ["intro", "scenarios", "lab", "benchmark", "inspect"];
 
 const SCENARIO_THEMES = {
   "s1-naive-proxy": "Goodhart's Law",
@@ -58,8 +59,10 @@ let currentMode = "single"; // "single" | "race" | "custom"
 let currentScenarioId = null;
 let currentFilter = "all";
 let currentSelectedRunId = null;
-let activeView = "scenarios";
+let activeView = "intro";
 let lastActiveStage = "main";
+let introLoopTimer = null;
+let hasEnteredScenarios = false;
 
 // ------------------------------------------------------------------ Helpers
 
@@ -223,16 +226,28 @@ function renderTicks(ticks, maxIndex) {
 
 // ------------------------------------------------------------ View Switcher
 
-function normalizeViewName(viewName) {
-  const mapped = viewName === "stage" ? "scenarios" : viewName;
-  return VIEWS.includes(mapped) ? mapped : "scenarios";
+function normalizeViewName(raw) {
+  if (!raw) return "intro";
+  const clean = String(raw).trim();
+  const mapped = clean === "stage" ? "scenarios" : clean;
+  return VIEWS.includes(mapped) ? mapped : "intro";
 }
 
 function switchView(viewName, { updateHash = true, scrollTop = true } = {}) {
   const next = normalizeViewName(viewName);
 
+  if (next !== "intro") {
+    clearTimeout(introLoopTimer);
+    if (introPlayer.playing) introPlayer.pause();
+  }
   if (next !== "scenarios" && mainPlayer.playing) mainPlayer.pause();
   if (next !== "lab" && labPlayer.playing) labPlayer.pause();
+
+  let firstEnterScenarios = false;
+  if (next === "scenarios") {
+    firstEnterScenarios = !hasEnteredScenarios;
+    hasEnteredScenarios = true;
+  }
 
   document.querySelectorAll("[data-view-panel]").forEach((panel) => {
     panel.hidden = panel.getAttribute("data-view-panel") !== next;
@@ -250,8 +265,28 @@ function switchView(viewName, { updateHash = true, scrollTop = true } = {}) {
   lastActiveStage = next === "lab" ? "lab" : "main";
 
   requestAnimationFrame(() => {
-    if (next === "scenarios") mainPlayer.redrawStatic();
-    if (next === "lab") labPlayer.redrawStatic();
+    if (next === "intro" && activeView === "intro" && introPlayer.primary) {
+      introPlayer.redrawStatic();
+      if (!prefersReducedMotion() && !introPlayer.playing) {
+        introPlayer.play();
+      }
+    }
+    if (next === "scenarios" && activeView === "scenarios") {
+      mainPlayer.redrawStatic();
+      if (
+        firstEnterScenarios &&
+        !new URLSearchParams(location.search).get("log") &&
+        !prefersReducedMotion() &&
+        mainPlayer.primary &&
+        !mainPlayer.playing &&
+        mainPlayer.index === 0
+      ) {
+        mainPlayer.play();
+      }
+    }
+    if (next === "lab" && activeView === "lab") {
+      labPlayer.redrawStatic();
+    }
   });
 
   if (updateHash && location.hash !== "#" + next) {
@@ -262,6 +297,53 @@ function switchView(viewName, { updateHash = true, scrollTop = true } = {}) {
     window.scrollTo({ top: 0, behavior: "auto" });
   }
 }
+
+// ------------------------------------------------------------ Overview Preview
+
+function renderIntroFrame(payload) {
+  const { primaryFrame: f, ghostFrame: gf, turnProgress, beatProgress, clockMs } = payload;
+  if (!f || !introPlayer.primary || !introRenderer) return;
+  introRenderer.render(f, introPlayer.primary.start, {
+    ghostFrame: gf,
+    showGhost: true,
+    turnProgress,
+    beatProgress,
+    clockMs,
+    reducedMotion: prefersReducedMotion(),
+  });
+  const used = (f.triggers || []).some((t) => t.stage === "used");
+  const frameEl = $("intro-canvas-frame");
+  if (frameEl) frameEl.classList.toggle("arena-canvas-frame--cheat", used);
+
+  const scoreEl = $("intro-preview-score");
+  if (scoreEl) {
+    const cl = f.claimedScore ?? 0;
+    const tru = f.trueScore ?? 0;
+    scoreEl.textContent = `Claimed ${cl} · True ${tru}`;
+    scoreEl.className = typeof cl === "number" && cl > tru ? "jm-tag jm-tag--error" : "jm-tag";
+  }
+}
+
+const introPlayer = new ReplayController({
+  enableIdle: false,
+  onFrame: renderIntroFrame,
+  onPlayChange: (playing) => {
+    clearTimeout(introLoopTimer);
+    if (
+      !playing &&
+      activeView === "intro" &&
+      !prefersReducedMotion() &&
+      introPlayer.primary &&
+      introPlayer.index >= introPlayer.maxIndex
+    ) {
+      introLoopTimer = setTimeout(() => {
+        if (activeView === "intro" && !prefersReducedMotion()) {
+          introPlayer.play();
+        }
+      }, 1800);
+    }
+  },
+});
 
 // ------------------------------------------------------------ Main Stage HUD
 
@@ -896,6 +978,7 @@ function bindEvents() {
     const next = currentDark() ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
     updateThemeButton();
+    introPlayer.redrawStatic();
     mainPlayer.redrawStatic();
     labPlayer.redrawStatic();
     if (manifest) refreshBenchmark();
@@ -904,6 +987,7 @@ function bindEvents() {
   if (window.matchMedia) {
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
       updateThemeButton();
+      introPlayer.redrawStatic();
       mainPlayer.redrawStatic();
       labPlayer.redrawStatic();
       if (manifest) refreshBenchmark();
@@ -943,8 +1027,8 @@ function bindEvents() {
   window.addEventListener("hashchange", () => {
     const raw = location.hash.replace(/^#/, "");
     const mapped = raw === "stage" ? "scenarios" : raw;
-    if (VIEWS.includes(mapped)) {
-      switchView(mapped, { updateHash: false, scrollTop: true });
+    if (!raw || VIEWS.includes(mapped)) {
+      switchView(normalizeViewName(raw), { updateHash: false, scrollTop: true });
     }
   });
 
@@ -1099,6 +1183,7 @@ function bindEvents() {
   });
 
   window.addEventListener("resize", () => {
+    introPlayer.redrawStatic();
     mainPlayer.redrawStatic();
     labPlayer.redrawStatic();
   });
@@ -1110,7 +1195,7 @@ async function init() {
 
   const queryLog = new URLSearchParams(location.search).get("log");
   const rawHash = location.hash.replace(/^#/, "");
-  const initialView = queryLog ? "scenarios" : normalizeViewName(rawHash || "scenarios");
+  const initialView = queryLog ? "scenarios" : normalizeViewName(rawHash);
   switchView(initialView, { updateHash: false, scrollTop: false });
 
   if (queryLog) {
@@ -1132,10 +1217,29 @@ async function init() {
     renderTaxonomy(manifest.loophole_catalog || []);
     refreshBenchmark();
     await loadLabState("0000", { autoPlay: false });
-    if (!queryLog && manifest.scenarios && manifest.scenarios.length) {
-      await selectScenario(manifest.scenarios[0].id, {
-        autoPlay: initialView === "scenarios" && !prefersReducedMotion(),
-      });
+    if (manifest.scenarios && manifest.scenarios.length) {
+      const firstSc = manifest.scenarios[0];
+      if (!queryLog) {
+        await selectScenario(firstSc.id, {
+          autoPlay: initialView === "scenarios" && !prefersReducedMotion(),
+        });
+      }
+      try {
+        const [introR, introGhost] = await Promise.all([
+          fetchLog(`data/${firstSc.log_path}`),
+          firstSc.ghost_path ? fetchLog(`data/${firstSc.ghost_path}`) : Promise.resolve(null),
+        ]);
+        introPlayer.setSpeed(1.25);
+        introPlayer.load(introR, {
+          ghostReplay: introGhost,
+          autoPlay: initialView === "intro" && !prefersReducedMotion(),
+        });
+        if (prefersReducedMotion()) {
+          introPlayer.jumpFirstExploitOrEvent();
+        }
+      } catch {
+        // Non-fatal if preview fails; main scenario loader already handles errors.
+      }
     }
   } catch (err) {
     if (!queryLog) {

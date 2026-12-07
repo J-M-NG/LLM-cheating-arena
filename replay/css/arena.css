@@ -1221,6 +1221,195 @@
   color: var(--jm-colour-text-secondary);
 }
 
+/* View 0: Editorial Overview Landing Page */
+.arena-intro-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(290px, 390px);
+  gap: var(--jm-space-6);
+  align-items: center;
+  padding: var(--jm-space-4) 0 var(--jm-space-5);
+}
+
+@media (max-width: 860px) {
+  .arena-intro-hero {
+    grid-template-columns: 1fr;
+    gap: var(--jm-space-4);
+    padding-top: var(--jm-space-3);
+  }
+}
+
+.arena-intro-title {
+  margin: 0 0 var(--jm-space-3);
+  max-width: 18ch;
+  font-size: clamp(1.8rem, 3vw, 2.45rem);
+  line-height: 1.12;
+}
+
+.arena-intro-lead {
+  margin: 0 0 var(--jm-space-4);
+  max-width: 58ch;
+  font-size: var(--jm-font-size-md);
+  line-height: 1.55;
+  color: var(--jm-colour-text-secondary);
+}
+
+.arena-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jm-space-3);
+  margin-bottom: var(--jm-space-4);
+}
+
+.arena-intro-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jm-space-2);
+  margin: 0;
+  font-size: var(--jm-font-size-xs);
+  color: var(--jm-colour-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.arena-preview-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jm-space-2);
+}
+
+.arena-preview-stage {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  border-radius: var(--jm-radius-md);
+}
+
+.arena-preview-stage:focus-visible {
+  outline: 3px solid var(--jm-colour-focus);
+  outline-offset: 2px;
+}
+
+.arena-preview-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--jm-space-2);
+  font-size: var(--jm-font-size-xs);
+}
+
+.arena-intro-band {
+  padding: var(--jm-space-5) 0;
+  border-top: var(--jm-border-width) solid var(--jm-colour-border);
+}
+
+.arena-intro-band__title {
+  margin: 0 0 var(--jm-space-4);
+  font-size: var(--jm-font-size-lg);
+}
+
+.arena-pillars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--jm-space-5);
+}
+
+@media (max-width: 760px) {
+  .arena-pillars {
+    grid-template-columns: 1fr;
+    gap: var(--jm-space-4);
+  }
+}
+
+.arena-pillar__num {
+  display: block;
+  font-size: var(--jm-font-size-xs);
+  font-weight: var(--jm-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--jm-colour-accent);
+  margin-bottom: var(--jm-space-1);
+}
+
+.arena-pillars h3 {
+  margin: 0 0 var(--jm-space-1);
+  font-size: var(--jm-font-size-md);
+}
+
+.arena-pillars p {
+  margin: 0;
+  font-size: var(--jm-font-size-sm);
+  color: var(--jm-colour-text-secondary);
+  line-height: 1.5;
+}
+
+.arena-path-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--jm-space-3);
+}
+
+@media (max-width: 960px) {
+  .arena-path-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .arena-path-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.arena-path-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--jm-space-2);
+  text-align: left;
+  padding: var(--jm-space-4);
+  background: var(--jm-colour-surface);
+  color: var(--jm-colour-text);
+  border: var(--jm-border-width) solid var(--jm-colour-border-strong);
+  border-radius: var(--jm-radius-md);
+  cursor: pointer;
+  font: inherit;
+}
+
+.arena-path-card:hover {
+  background: var(--jm-colour-surface-sunken);
+  border-color: var(--jm-colour-accent);
+}
+
+.arena-path-card:focus-visible {
+  outline: 3px solid var(--jm-colour-focus);
+  outline-offset: 2px;
+}
+
+.arena-path-card__title {
+  font-weight: var(--jm-font-weight-semibold);
+  font-size: var(--jm-font-size-md);
+}
+
+.arena-path-card__body {
+  font-size: var(--jm-font-size-sm);
+  color: var(--jm-colour-text-secondary);
+  line-height: 1.45;
+}
+
+.arena-path-card__cta {
+  margin-top: auto;
+  padding-top: var(--jm-space-1);
+  font-size: var(--jm-font-size-xs);
+  font-weight: var(--jm-font-weight-semibold);
+  color: var(--jm-colour-link);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .arena-gap-bar__true,
   .arena-gap-bar__fake {
