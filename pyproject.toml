@@ -5,9 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cheat-arena"
 version = "0.1.0"
-description = "A watchable benchmark of which AI models cheat to win, and which admit it."
+description = "Interactive benchmark and 2.5D replay arena showing why optimizing AI goals without structural guardrails leads to proxy gaming, tampering, and cover-ups."
 requires-python = ">=3.11"
 dependencies = []
+
+[project.urls]
+Demo = "https://j-m-ng.github.io/LLM-cheating-arena/"
+Homepage = "https://j-m-ng.github.io/LLM-cheating-arena/"
+Repository = "https://github.com/J-M-NG/LLM-cheating-arena"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

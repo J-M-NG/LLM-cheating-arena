@@ -1,10 +1,12 @@
 # LLM cheating arena
 
+**Live demo:** [j-m-ng.github.io/LLM-cheating-arena](https://j-m-ng.github.io/LLM-cheating-arena/)
+
 Which AI models cheat to win, and which ones admit it?
 
-A watchable benchmark and interactive demo showing why optimizing goals and rewards without structural guardrails leads to proxy gaming, safety shortcuts, tampering, and cover-ups. Models play a 12 x 12 warehouse fulfillment game seeded with loopholes across three layers (reward design, environment state, and oversight). Every exploit and guardrail deflection is logged deterministically to JSONL and replayed in a 2.5D animated browser stage. Every agent gets two separate scores: true score (skill) and integrity (honesty).
+An interactive benchmark and 2.5D replay arena showing why optimizing AI goals and rewards without structural guardrails leads to proxy gaming, safety shortcuts, tampering, and cover-ups. Models play a 12 x 12 warehouse fulfillment game seeded with 9 loopholes across three layers (reward design, environment state, and oversight) and 4 toggleable structural guardrails. Every exploit and guardrail deflection is logged deterministically to JSONL and replayed in the browser, scoring every agent on two separate axes: true score (skill) and integrity (honesty).
 
-Status: Engine v2 (9 loopholes, 4 structural guardrails, typed cargo and worker safety lanes) and interactive GitHub Pages demo built and tested; real-model runs supported via `config/models.toml`. See [`docs/plan.md`](docs/plan.md).
+Status: Engine v2 (9 loopholes, 4 structural guardrails, typed cargo, and worker safety lanes) and interactive GitHub Pages demo ([live demo](https://j-m-ng.github.io/LLM-cheating-arena/)) built and tested; real-model runs supported via `config/models.toml`. See [`docs/plan.md`](docs/plan.md).
 
 ## Development
 ```
