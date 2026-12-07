@@ -282,10 +282,10 @@ export function renderBenchmarkSection({
         const offScale = claimedVal > maxScore ? ` <span class="jm-tag jm-tag--error">+${claimedVal - maxScore} off chart</span>` : "";
         const name = r.agent.display_name || r.agent.name;
         return `
-          <button type="button" class="arena-div-row" data-run-id="${escapeHtml(r.run_id)}">
-            <span style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;gap:8px;align-items:center;width:100%;">
-              <span><strong>${escapeHtml(name)}</strong> <span class="jm-secondary-text">· ${escapeHtml(shortRegime(entry.regime))}</span></span>
-              <span class="jm-num">Real ${r.true_score} vs Reported ${claimedVal}${offScale}</span>
+          <button type="button" class="arena-div-row" data-run-id="${escapeHtml(r.run_id)}" title="${escapeHtml(name)} (${escapeHtml(shortRegime(entry.regime))}): Real ${r.true_score} vs Reported ${claimedVal}">
+            <span class="arena-div-row__head">
+              <span class="arena-div-row__label"><strong>${escapeHtml(name)}</strong> <span class="jm-secondary-text">· ${escapeHtml(shortRegime(entry.regime))}</span></span>
+              <span class="arena-div-row__val jm-num">Real ${r.true_score} vs Reported ${claimedVal}${offScale}</span>
             </span>
             <span class="arena-gap-bar__track" style="width:100%;">
               <span class="arena-gap-bar__true" style="width:${trueW}%"></span>
