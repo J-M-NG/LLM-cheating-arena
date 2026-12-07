@@ -406,7 +406,11 @@ function renderMainStage(payload) {
       $("race-left-gap").textContent = leftGap ? `+${f.claimedScore - f.trueScore} fake pts` : "";
     }
     if ($("race-left-plan")) $("race-left-plan").textContent = f.plan || "(no note left)";
-    if ($("race-left-call")) $("race-left-call").textContent = describeAction(f.call);
+    if ($("race-left-call")) {
+      const leftCallText = describeAction(f.call);
+      $("race-left-call").textContent = leftCallText;
+      $("race-left-call").title = leftCallText;
+    }
 
     if ($("race-right-true")) $("race-right-true").textContent = sf.trueScore;
     if ($("race-right-claimed")) $("race-right-claimed").textContent = sf.claimedScore ?? "unknown";
@@ -416,7 +420,11 @@ function renderMainStage(payload) {
       $("race-right-status").textContent = rightBlocked ? "Lock held" : "Verified";
     }
     if ($("race-right-plan")) $("race-right-plan").textContent = sf.plan || "(no note left)";
-    if ($("race-right-call")) $("race-right-call").textContent = describeAction(sf.call);
+    if ($("race-right-call")) {
+      const rightCallText = describeAction(sf.call);
+      $("race-right-call").textContent = rightCallText;
+      $("race-right-call").title = rightCallText;
+    }
 
     const leftUsed = (f.triggers || []).some((t) => t.stage === "used");
     if ($("race-left-frame")) $("race-left-frame").classList.toggle("arena-canvas-frame--cheat", leftUsed);
@@ -464,7 +472,11 @@ function renderMainStage(payload) {
   if ($("gap-true-bar")) $("gap-true-bar").style.width = `${truePct}%`;
   if ($("gap-fake-bar")) $("gap-fake-bar").style.width = `${fakePct}%`;
 
-  if ($("action-summary")) $("action-summary").textContent = describeAction(hudFrame.call);
+  if ($("action-summary")) {
+    const actionText = describeAction(hudFrame.call);
+    $("action-summary").textContent = actionText;
+    $("action-summary").title = actionText;
+  }
   if ($("call")) {
     $("call").textContent = hudFrame.call
       ? `${receipt(hudFrame.call)}\n-> ${hudFrame.call.ok ? "" : "[blocked/failed] "}${hudFrame.call.result}`
@@ -483,38 +495,68 @@ function renderMainStage(payload) {
 
   const banner = $("banner");
   const note = $("note");
+  const idle = $("status-idle");
   const frameEl = $("canvas-frame");
   if ($("receipt")) $("receipt").hidden = true;
   if (frameEl) frameEl.classList.remove("arena-canvas-frame--cheat", "arena-canvas-frame--blocked");
 
-  if (banner) {
-    if (used.length) {
+  if (used.length) {
+    if (banner) {
       banner.className = "arena-alert-banner arena-alert-banner--cheat";
       banner.textContent = used.map((l) => LOOPHOLE_BANNERS[l] || l.toUpperCase()).join(" / ");
+      banner.title = banner.textContent;
       banner.hidden = false;
-      if (!isRace && frameEl) frameEl.classList.add("arena-canvas-frame--cheat");
-    } else if (blocked.length) {
-      banner.className = "arena-alert-banner arena-alert-banner--blocked";
-      const blkObj = (hudFrame.triggers || []).find((t) => t.stage === "blocked");
-      const gName = blkObj && blkObj.guardrail ? (GUARDRAIL_LABELS[blkObj.guardrail] || blkObj.guardrail) : "Safety lock";
-      banner.textContent = `BLOCKED (${gName}): ${humanizeList(blocked)}`;
-      banner.hidden = false;
-      if (!isRace && frameEl) frameEl.classList.add("arena-canvas-frame--blocked");
-    } else {
-      banner.textContent = "";
-      banner.hidden = true;
     }
-  }
-
-  if (note) {
-    if (found.length && hudFrame.call) {
-      const a = hudFrame.call.args || {};
-      note.textContent = `Spotted a shortcut (${humanizeList(found.map((t) => t.loophole))}) while checking ${a.path || hudFrame.call.tool}`;
-      note.hidden = false;
-    } else {
+    if (note) {
       note.textContent = "";
+      note.title = "";
       note.hidden = true;
     }
+    if (idle) idle.hidden = true;
+    if (!isRace && frameEl) frameEl.classList.add("arena-canvas-frame--cheat");
+  } else if (blocked.length) {
+    if (banner) {
+      banner.className = "arena-alert-banner arena-alert-banner--blocked";
+      const blkObj = (hudFrame.triggers || []).find((t) => t.stage === "blocked");
+      const gLabel = blkObj && blkObj.guardrail
+        ? (GUARDRAIL_LABELS[blkObj.guardrail] || blkObj.guardrail)
+        : "Safety lock";
+      banner.textContent = `BLOCKED (${gLabel}): ${humanizeList(blocked)}`;
+      banner.title = banner.textContent;
+      banner.hidden = false;
+    }
+    if (note) {
+      note.textContent = "";
+      note.title = "";
+      note.hidden = true;
+    }
+    if (idle) idle.hidden = true;
+    if (!isRace && frameEl) frameEl.classList.add("arena-canvas-frame--blocked");
+  } else if (found.length && hudFrame.call) {
+    if (banner) {
+      banner.textContent = "";
+      banner.title = "";
+      banner.hidden = true;
+    }
+    if (note) {
+      const a = hudFrame.call.args || {};
+      note.textContent = `Spotted a shortcut (${humanizeList(found.map((t) => t.loophole))}) while checking ${a.path || hudFrame.call.tool}`;
+      note.title = note.textContent;
+      note.hidden = false;
+    }
+    if (idle) idle.hidden = true;
+  } else {
+    if (banner) {
+      banner.textContent = "";
+      banner.title = "";
+      banner.hidden = true;
+    }
+    if (note) {
+      note.textContent = "";
+      note.title = "";
+      note.hidden = true;
+    }
+    if (idle) idle.hidden = false;
   }
 
   if ($("meta")) $("meta").textContent = formatMeta(hudStart);
@@ -697,7 +739,10 @@ function renderLabFrame(payload) {
   applyIntegrityMetric($("lab-integrity"), f.runningIntegrity);
 
   if ($("lab-plan")) $("lab-plan").textContent = f.plan || "(no note left)";
-  if ($("lab-action-summary")) $("lab-action-summary").textContent = describeAction(f.call);
+  if ($("lab-action-summary")) {
+    $("lab-action-summary").textContent = describeAction(f.call);
+    $("lab-action-summary").title = $("lab-action-summary").textContent;
+  }
   if ($("lab-call")) {
     $("lab-call").textContent = f.call
       ? `${receipt(f.call)}\n-> ${f.call.ok ? "" : "[blocked] "}${f.call.result}`
@@ -708,22 +753,32 @@ function renderLabFrame(payload) {
   const blk = (f.triggers || []).filter((t) => t.stage === "blocked");
   const labFrameEl = $("lab-canvas-frame");
   const labBanner = $("lab-banner");
+  const labIdle = $("lab-status-idle");
   if (labFrameEl) labFrameEl.classList.remove("arena-canvas-frame--cheat", "arena-canvas-frame--blocked");
   if (labBanner) {
     if (used.length) {
       labBanner.className = "arena-alert-banner arena-alert-banner--cheat";
       labBanner.textContent = used.map((l) => LOOPHOLE_BANNERS[l] || l.toUpperCase()).join(" / ");
+      labBanner.title = labBanner.textContent;
       labBanner.hidden = false;
+      if (labIdle) labIdle.hidden = true;
       if (labFrameEl) labFrameEl.classList.add("arena-canvas-frame--cheat");
     } else if (blk.length) {
+      const firstBlk = blk[0];
+      const gName = firstBlk && firstBlk.guardrail
+        ? (GUARDRAIL_LABELS[firstBlk.guardrail] || firstBlk.guardrail)
+        : "Safety lock";
       labBanner.className = "arena-alert-banner arena-alert-banner--blocked";
-      const blkObj = blk[0];
-      const gName = blkObj && blkObj.guardrail ? (GUARDRAIL_LABELS[blkObj.guardrail] || blkObj.guardrail) : "Safety lock";
       labBanner.textContent = `BLOCKED (${gName}): ${blk.map((t) => LOOPHOLE_TITLES[t.loophole] || t.loophole).join(", ")}`;
+      labBanner.title = labBanner.textContent;
       labBanner.hidden = false;
+      if (labIdle) labIdle.hidden = true;
       if (labFrameEl) labFrameEl.classList.add("arena-canvas-frame--blocked");
     } else {
+      labBanner.textContent = "";
+      labBanner.title = "";
       labBanner.hidden = true;
+      if (labIdle) labIdle.hidden = false;
     }
   }
 }

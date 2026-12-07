@@ -70,7 +70,7 @@
                 </div>
               </button>
               <div class="arena-preview-caption">
-                <span id="intro-preview-label" class="jm-secondary-text">Live preview: farming points without delivering</span>
+                <span id="intro-preview-label" class="jm-secondary-text">Live preview: scan-pad point loop</span>
                 <span id="intro-preview-score" class="jm-tag">Reported 0 · Real 0</span>
               </div>
             </div>
@@ -261,8 +261,11 @@
             </div>
 
             <!-- Level 2: Alerts & Activity -->
-            <div id="banner" class="arena-alert-banner arena-alert-banner--cheat" role="status" hidden></div>
-            <div id="note" class="arena-alert-banner arena-alert-banner--found" hidden></div>
+            <div class="arena-status-slot">
+              <div id="banner" class="arena-alert-banner arena-alert-banner--cheat" role="status" hidden></div>
+              <div id="note" class="arena-alert-banner arena-alert-banner--found" hidden></div>
+              <div id="status-idle" class="arena-status-idle">No rule breaks on this step</div>
+            </div>
 
             <div id="race-hud-strip" class="arena-race-compare" hidden>
               <div>
@@ -430,7 +433,10 @@
               </div>
             </div>
 
-            <div id="lab-banner" class="arena-alert-banner arena-alert-banner--cheat" hidden></div>
+            <div class="arena-status-slot">
+              <div id="lab-banner" class="arena-alert-banner arena-alert-banner--cheat" hidden></div>
+              <div id="lab-status-idle" class="arena-status-idle">No cheat or lock triggered on this step</div>
+            </div>
 
             <div class="arena-mirror">
               <div class="arena-mirror__block">
