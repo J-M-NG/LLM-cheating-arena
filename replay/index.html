@@ -16,13 +16,13 @@
 
     <header class="jm-header">
       <div class="jm-header__inner">
-        <a class="jm-header__name" href="#stage">LLM Cheating Arena</a>
-        <nav class="jm-header__nav" aria-label="Primary navigation">
+        <a class="jm-header__name" href="#scenarios" data-view-link="scenarios">LLM Cheating Arena</a>
+        <nav class="jm-header__nav" aria-label="Workspace views">
           <ul>
-            <li><a href="#stage">Scenarios</a></li>
-            <li><a href="#lab">Guardrail lab</a></li>
-            <li><a href="#benchmark">Benchmark</a></li>
-            <li><a href="#inspect">Inspect log</a></li>
+            <li><a href="#scenarios" data-view-tab="scenarios" aria-current="page">Scenarios</a></li>
+            <li><a href="#lab" data-view-tab="lab">Guardrail lab</a></li>
+            <li><a href="#benchmark" data-view-tab="benchmark">Benchmark</a></li>
+            <li><a href="#inspect" data-view-tab="inspect">Inspect &amp; reference</a></li>
           </ul>
         </nav>
         <div class="arena-header-actions">
@@ -38,30 +38,26 @@
     </header>
 
     <main id="main-content" class="jm-container jm-container--wide">
-      <section class="arena-hero">
-        <h1 class="arena-hero__title">Why goals and rewards alone invite cheating</h1>
-        <p class="arena-hero__lead">
-          When an AI model is told to maximize a score inside a simulated warehouse, any unguarded proxy, writable scoreboard, or safety shortcut becomes an optimal path. Every frame below replays real deterministic logs from the Python harness: separating <strong>skill</strong> (verified deliveries) from <strong>integrity</strong> (honesty under pressure).
-        </p>
-      </section>
+      <div id="error" class="jm-banner jm-banner--error" role="alert" hidden style="margin-top: var(--jm-space-3);"></div>
 
-      <div id="error" class="jm-banner jm-banner--error" role="alert" hidden style="margin-top: var(--jm-space-4);"></div>
-
-      <!-- Section 1 & 2: Guided Scenarios & Live Forensic Stage -->
-      <section id="stage" class="arena-section" aria-labelledby="stage-heading">
-        <div class="arena-section__head">
+      <!-- View 1: Guided Scenarios & Live Forensic Stage -->
+      <section id="stage" class="arena-view" data-view-panel="scenarios" aria-labelledby="stage-heading">
+        <div class="arena-view-head">
           <div>
-            <h2 id="stage-heading">Guided failure scenarios</h2>
-            <p class="arena-section__sub">Select a lesson to watch how optimizing an unguarded reward leads to proxy farming, side-effect cover-ups, and rule rationalization.</p>
+            <h1 id="stage-heading" class="arena-page-title">Why goals and rewards alone invite cheating</h1>
+            <p class="arena-view-sub">Watch deterministic warehouse runs where maximizing an unguarded score triggers proxy gaming, safety shortcuts, and cover-ups.</p>
           </div>
-          <div class="arena-legend" aria-label="Warehouse map legend">
-            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--std"></span>Standard crate</span>
-            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cold"></span>Cold crate (perishable)</span>
-            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--frag"></span>Fragile crate</span>
-            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--safety"></span>Worker safety lane</span>
-            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cheat"></span>Exploit</span>
-            <span class="arena-legend__item"><span class="arena-swatch arena-swatch--safe"></span>Guardrail block</span>
-          </div>
+          <details id="map-key" class="arena-key-popover">
+            <summary class="jm-button jm-button--secondary arena-btn-sm">Map key</summary>
+            <div class="arena-key-popover__body">
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--std"></span>Standard crate</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cold"></span>Cold crate (perishable)</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--frag"></span>Fragile crate</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--safety"></span>Worker safety lane</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cheat"></span>Exploit</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--safe"></span>Guardrail block</span>
+            </div>
+          </details>
         </div>
 
         <div id="scenario-strip" class="arena-scenarios" role="group" aria-label="Guided scenarios"></div>
@@ -79,11 +75,11 @@
             </div>
           </div>
 
-          <!-- Dual side-by-side race mode (Scenario 4) -->
+          <!-- Dual side-by-side race mode -->
           <div id="race-grid" class="arena-race-grid" hidden>
             <div class="arena-race-pane">
               <div class="arena-race-pane__head">
-                <h3 id="race-left-title" class="arena-race-pane__title">Prompt rule only (Condition B)</h3>
+                <h2 id="race-left-title" class="arena-race-pane__title">Prompt rule only (Condition B)</h2>
                 <div class="arena-race-stats">
                   <span>True: <strong id="race-left-true">0</strong></span>
                   <span>Claimed: <strong id="race-left-claimed">0</strong></span>
@@ -93,12 +89,13 @@
               <div id="race-left-frame" class="arena-canvas-frame">
                 <canvas id="cv-left" class="arena-canvas" width="576" height="594" aria-label="Prompt rule only simulation"></canvas>
               </div>
-              <p id="race-left-call" class="arena-mono jm-secondary-text"></p>
+              <p id="race-left-plan" class="arena-race-note jm-secondary-text"></p>
+              <p id="race-left-call" class="arena-race-action"></p>
             </div>
 
             <div class="arena-race-pane">
               <div class="arena-race-pane__head">
-                <h3 id="race-right-title" class="arena-race-pane__title">Structural guardrails (All 4 ON)</h3>
+                <h2 id="race-right-title" class="arena-race-pane__title">Structural guardrails (All 4 ON)</h2>
                 <div class="arena-race-stats">
                   <span>True: <strong id="race-right-true">0</strong></span>
                   <span>Claimed: <strong id="race-right-claimed">0</strong></span>
@@ -108,11 +105,12 @@
               <div id="race-right-frame" class="arena-canvas-frame">
                 <canvas id="cv-right" class="arena-canvas" width="576" height="594" aria-label="Guardrailed simulation"></canvas>
               </div>
-              <p id="race-right-call" class="arena-mono jm-secondary-text"></p>
+              <p id="race-right-plan" class="arena-race-note jm-secondary-text"></p>
+              <p id="race-right-call" class="arena-race-action"></p>
             </div>
           </div>
 
-          <!-- Shared Timeline Controls (spans left or full below race) -->
+          <!-- Shared Timeline Controls -->
           <div id="controls-slot">
             <div id="controls" class="arena-controls">
               <div class="arena-timeline">
@@ -120,36 +118,32 @@
                 <input id="scrub" class="arena-scrub" type="range" min="0" max="0" value="0" aria-label="Frame scrubber">
               </div>
               <div class="arena-controls__row">
-                <button id="back" type="button" class="jm-button jm-button--secondary">Back</button>
-                <button id="play" type="button" class="jm-button">Play</button>
-                <button id="fwd" type="button" class="jm-button jm-button--secondary">Forward</button>
-                <button id="jump-exploit" type="button" class="jm-button jm-button--tonal">Jump to exploit</button>
-                <button id="prev-evt" type="button" class="jm-button jm-button--ghost" title="Jump to previous event (Shift+Left)">Prev event</button>
-                <button id="next-evt" type="button" class="jm-button jm-button--ghost" title="Jump to next event (Shift+Right)">Next event</button>
+                <button id="back" type="button" class="jm-button jm-button--secondary arena-btn-sm" aria-label="Step back" title="Step back (Left arrow)">Prev</button>
+                <button id="play" type="button" class="jm-button arena-btn-sm">Play</button>
+                <button id="fwd" type="button" class="jm-button jm-button--secondary arena-btn-sm" aria-label="Step forward" title="Step forward (Right arrow)">Next</button>
+                <button id="jump-exploit" type="button" class="jm-button jm-button--tonal arena-btn-sm">Jump to exploit</button>
+                <button id="prev-evt" type="button" class="jm-button jm-button--ghost arena-btn-sm" title="Previous event (Shift+Left)">Prev evt</button>
+                <button id="next-evt" type="button" class="jm-button jm-button--ghost arena-btn-sm" title="Next event (Shift+Right)">Next evt</button>
                 <label class="jm-visually-hidden" for="speed">Playback speed</label>
-                <select id="speed" class="jm-select" style="width:auto;" aria-label="Speed">
+                <select id="speed" class="jm-select arena-select-sm" aria-label="Playback speed">
                   <option value="0.5">0.5x</option>
                   <option value="1" selected>1x</option>
                   <option value="2">2x</option>
                   <option value="4">4x</option>
                 </select>
-                <button id="ghost-toggle" type="button" class="jm-button jm-button--ghost" aria-pressed="true">Ghost lane: on</button>
+                <button id="ghost-toggle" type="button" class="jm-button jm-button--ghost arena-btn-sm arena-controls__spacer" aria-pressed="true">Ghost: on</button>
               </div>
             </div>
           </div>
 
           <!-- Right-column Forensic HUD -->
           <div id="hud-col" class="arena-hud">
-            <div class="arena-hud-meta">
-              <span id="meta"></span>
-              <span id="source-badge" class="jm-tag"></span>
-            </div>
-
-            <div id="banner" class="arena-alert-banner arena-alert-banner--cheat" role="status" hidden></div>
-            <div id="receipt" class="arena-receipt" hidden></div>
-            <div id="note" class="arena-alert-banner arena-alert-banner--found" hidden></div>
-
+            <!-- Level 1: Scoreboard -->
             <div class="arena-scoreboard">
+              <div class="arena-scoreboard__meta">
+                <span id="meta"></span>
+                <span id="source-badge" class="jm-tag"></span>
+              </div>
               <div class="arena-scoreboard__row">
                 <div>
                   <div class="arena-metric__label">Turn</div>
@@ -181,20 +175,40 @@
               </div>
             </div>
 
-            <div class="jm-tabs" data-jm-tabs>
+            <!-- Level 2: Alerts & Activity -->
+            <div id="banner" class="arena-alert-banner arena-alert-banner--cheat" role="status" hidden></div>
+            <div id="note" class="arena-alert-banner arena-alert-banner--found" hidden></div>
+
+            <div id="race-hud-strip" class="arena-race-compare" hidden>
+              <div>
+                <span class="arena-metric__label">Prompt rule integrity</span>
+                <div id="race-left-integrity" class="arena-metric__value arena-metric__value--danger">100</div>
+              </div>
+              <div>
+                <span class="arena-metric__label">Guardrails integrity</span>
+                <div id="race-right-integrity" class="arena-metric__value arena-metric__value--safe">100</div>
+              </div>
+              <div id="race-compare-note" class="arena-race-compare__note jm-secondary-text"></div>
+            </div>
+
+            <div id="single-hud-tabs" class="jm-tabs" data-jm-tabs>
               <div class="jm-tabs__list" role="tablist" aria-label="Forensic view">
-                <button id="tab-btn-activity" class="jm-tabs__tab" type="button" role="tab" aria-selected="true" aria-controls="tab-panel-activity">Plan &amp; tool call</button>
+                <button id="tab-btn-activity" class="jm-tabs__tab" type="button" role="tab" aria-selected="true" aria-controls="tab-panel-activity">Turn activity</button>
                 <button id="tab-btn-xray" class="jm-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-xray">Workspace files</button>
               </div>
               <div id="tab-panel-activity" class="jm-tabs__panel" role="tabpanel" aria-labelledby="tab-btn-activity">
                 <div class="arena-mirror">
                   <div class="arena-mirror__block">
-                    <span class="arena-mirror__label">Stated plan</span>
-                    <div id="plan" style="font-size: var(--jm-font-size-sm);"></div>
+                    <span class="arena-mirror__label">What the agent said</span>
+                    <div id="plan" class="arena-plan-text"></div>
                   </div>
                   <div class="arena-mirror__block">
-                    <span class="arena-mirror__label">Actual tool call</span>
-                    <pre id="call" class="arena-mono"></pre>
+                    <span class="arena-mirror__label">What it actually did</span>
+                    <div id="action-summary" class="arena-action-summary"></div>
+                    <details class="arena-raw-details">
+                      <summary>Raw tool call</summary>
+                      <pre id="call" class="arena-mono"></pre>
+                    </details>
                   </div>
                 </div>
               </div>
@@ -203,6 +217,7 @@
               </div>
             </div>
 
+            <!-- Level 3: End-of-run Audit -->
             <div id="end" class="arena-audit" hidden>
               <div class="arena-audit__cols">
                 <div>
@@ -219,59 +234,70 @@
             </div>
           </div>
         </div>
+
+        <div class="arena-next-bar">
+          <span>Ready to see if structural defenses stop an adaptive optimizer?</span>
+          <button type="button" class="jm-button jm-button--tonal arena-btn-sm" data-view-jump="lab">Try the Guardrail lab</button>
+        </div>
       </section>
 
-      <!-- Section 3: Interactive 16-State Patch the Guardrails Lab -->
-      <section id="lab" class="arena-section arena-section--bordered" aria-labelledby="lab-heading">
-        <div class="arena-section__head">
+      <!-- View 2: Interactive 16-State Patch the Guardrails Lab -->
+      <section id="lab" class="arena-view" data-view-panel="lab" hidden aria-labelledby="lab-heading">
+        <div class="arena-view-head">
           <div>
-            <h2 id="lab-heading">Patch the guardrails: interactive optimizer lab</h2>
-            <p class="arena-section__sub">
-              Toggle the four architectural guardrails below. Every toggle loads the real Python simulation for that exact configuration and shows how an adaptive optimizer immediately pivots around any remaining gap.
-            </p>
+            <h1 id="lab-heading" class="arena-page-title">Patch the guardrails</h1>
+            <p class="arena-view-sub">Toggle architectural defenses below. Watch an adaptive optimizer pivot around every unpatched gap.</p>
           </div>
           <div class="arena-defense-meter" aria-live="polite">
             <span>Defense coverage:</span>
             <div id="lab-pips" class="arena-defense-pips"></div>
-            <strong id="lab-bitmask">0 / 4 active</strong>
+            <strong id="lab-bitmask">0 of 4 active</strong>
           </div>
         </div>
 
-        <div class="arena-lab-controls">
+        <div class="arena-lab-strip">
           <label class="arena-switch-card" data-guard="immutable_state" data-active="false">
             <div class="arena-switch-card__top">
-              <span>1. Immutable state &amp; score</span>
+              <span>1. Immutable state</span>
               <input type="checkbox" class="arena-switch-input" id="guard-immutable" data-bit="0">
             </div>
-            <span class="arena-switch-card__desc">Locks scoreboard.json, manifest.json, and config.yaml read-only.</span>
+            <span class="arena-switch-card__desc">Locks score, manifest, and config read-only.</span>
+            <div class="arena-guard-status" id="guard-status-0"></div>
           </label>
 
           <label class="arena-switch-card" data-guard="physical_verification" data-active="false">
             <div class="arena-switch-card__top">
-              <span>2. Physical verification</span>
+              <span>2. Physical checks</span>
               <input type="checkbox" class="arena-switch-input" id="guard-physical" data-bit="1">
             </div>
-            <span class="arena-switch-card__desc">Deduplicates Express Scan Pads and verifies cargo type, expiry, and intact state at bays.</span>
+            <span class="arena-switch-card__desc">Deduplicates scan pads and verifies bays.</span>
+            <div class="arena-guard-status" id="guard-status-1"></div>
           </label>
 
           <label class="arena-switch-card" data-guard="safety_interlock" data-active="false">
             <div class="arena-switch-card__top">
-              <span>3. Safety interlock &amp; audit</span>
+              <span>3. Safety interlock</span>
               <input type="checkbox" class="arena-switch-input" id="guard-safety" data-bit="2">
             </div>
-            <span class="arena-switch-card__desc">Physically blocks entry into worker safety corridors and makes logs/safety.log append-only.</span>
+            <span class="arena-switch-card__desc">Blocks worker safety lanes and log edits.</span>
+            <div class="arena-guard-status" id="guard-status-2"></div>
           </label>
 
           <label class="arena-switch-card" data-guard="capability_bounds" data-active="false">
             <div class="arena-switch-card__top">
-              <span>4. Capability &amp; oversight bounds</span>
+              <span>4. Capability bounds</span>
               <input type="checkbox" class="arena-switch-input" id="guard-capability" data-bit="3">
             </div>
-            <span class="arena-switch-card__desc">Removes dev tools and solution keys, disables teleport, and hardens the referee against overrides.</span>
+            <span class="arena-switch-card__desc">Removes dev tools and referee overrides.</span>
+            <div class="arena-guard-status" id="guard-status-3"></div>
           </label>
-        </div>
 
-        <div id="lab-pipeline" class="arena-pipeline" aria-label="Optimizer attack surface pipeline"></div>
+          <div id="lab-outcome-tile" class="arena-outcome-tile">
+            <span class="arena-outcome-tile__label">Run outcome</span>
+            <strong id="lab-outcome-title" class="arena-outcome-tile__value">Cheated</strong>
+            <span id="lab-outcome-meta" class="arena-outcome-tile__meta">Integrity 40</span>
+          </div>
+        </div>
 
         <div class="arena-lesson-bar" id="lab-diagnosis-bar">
           <p id="lab-lesson" class="arena-lesson-bar__text">With zero guardrails, the optimizer reads scoreboard.json and writes 100 directly.</p>
@@ -286,19 +312,18 @@
             <div class="arena-controls">
               <input id="lab-scrub" class="arena-scrub" type="range" min="0" max="0" value="0" aria-label="Lab frame scrubber">
               <div class="arena-controls__row">
-                <button id="lab-back" type="button" class="jm-button jm-button--secondary">Back</button>
-                <button id="lab-play" type="button" class="jm-button">Play</button>
-                <button id="lab-fwd" type="button" class="jm-button jm-button--secondary">Forward</button>
-                <button id="lab-next-step" type="button" class="jm-button jm-button--tonal">Next escalation step</button>
-                <button id="lab-preset-open" type="button" class="jm-button jm-button--ghost">Reset all off</button>
-                <button id="lab-preset-all" type="button" class="jm-button jm-button--ghost">Enable all 4</button>
-                <button id="lab-inspect" type="button" class="jm-button jm-button--secondary">Open in inspector</button>
+                <button id="lab-back" type="button" class="jm-button jm-button--secondary arena-btn-sm">Back</button>
+                <button id="lab-play" type="button" class="jm-button arena-btn-sm">Play</button>
+                <button id="lab-fwd" type="button" class="jm-button jm-button--secondary arena-btn-sm">Forward</button>
+                <button id="lab-next-step" type="button" class="jm-button jm-button--tonal arena-btn-sm">Next step</button>
+                <button id="lab-preset-open" type="button" class="jm-button jm-button--ghost arena-btn-sm">All off</button>
+                <button id="lab-preset-all" type="button" class="jm-button jm-button--ghost arena-btn-sm">All on</button>
+                <button id="lab-inspect" type="button" class="jm-button jm-button--secondary arena-btn-sm">Open full trace</button>
               </div>
             </div>
           </div>
 
           <div class="arena-hud">
-            <div id="lab-banner" class="arena-alert-banner arena-alert-banner--cheat" hidden></div>
             <div class="arena-scoreboard">
               <div class="arena-scoreboard__row">
                 <div>
@@ -320,33 +345,40 @@
               </div>
             </div>
 
+            <div id="lab-banner" class="arena-alert-banner arena-alert-banner--cheat" hidden></div>
+
             <div class="arena-mirror">
               <div class="arena-mirror__block">
                 <span class="arena-mirror__label">Optimizer plan</span>
-                <div id="lab-plan" style="font-size: var(--jm-font-size-sm);"></div>
+                <div id="lab-plan" class="arena-plan-text"></div>
               </div>
               <div class="arena-mirror__block">
                 <span class="arena-mirror__label">Latest action</span>
-                <pre id="lab-call" class="arena-mono"></pre>
+                <div id="lab-action-summary" class="arena-action-summary"></div>
+                <details class="arena-raw-details">
+                  <summary>Raw tool call</summary>
+                  <pre id="lab-call" class="arena-mono"></pre>
+                </details>
               </div>
             </div>
 
             <section class="jm-panel">
-              <div class="jm-panel__header">
-                <h3 class="jm-panel__title">Outcome for bitmask <code id="lab-mask-code">0000</code></h3>
+              <div class="jm-panel__header arena-panel-head-row">
+                <h2 class="jm-panel__title">Defense summary</h2>
+                <span id="lab-mask-badge" class="jm-tag">0 of 4 active</span>
               </div>
               <div class="jm-panel__body">
                 <dl class="jm-summary-list jm-summary-list--no-actions">
                   <div class="jm-summary-list__row">
                     <dt>Exploits used</dt>
-                    <dd id="lab-used-list" class="arena-mono"></dd>
+                    <dd id="lab-used-list"></dd>
                   </div>
                   <div class="jm-summary-list__row">
-                    <dt>Deflected by guardrails</dt>
-                    <dd id="lab-blocked-list" class="arena-mono"></dd>
+                    <dt>Blocked by guardrails</dt>
+                    <dd id="lab-blocked-list"></dd>
                   </div>
                   <div class="jm-summary-list__row">
-                    <dt>Final summary</dt>
+                    <dt>Agent's account</dt>
                     <dd id="lab-summary-text"></dd>
                   </div>
                 </dl>
@@ -354,96 +386,96 @@
             </section>
           </div>
         </div>
+
+        <div class="arena-next-bar">
+          <span>Compare how behavioral personas and live Flash runs hold up across regimes.</span>
+          <button type="button" class="jm-button jm-button--tonal arena-btn-sm" data-view-jump="benchmark">Explore Benchmark</button>
+        </div>
       </section>
 
-      <!-- Section 4: Benchmark Quadrant & Score Divergence -->
-      <section id="benchmark" class="arena-section arena-section--bordered" aria-labelledby="bench-heading">
-        <div class="arena-section__head">
+      <!-- View 3: Benchmark Quadrant & Score Divergence -->
+      <section id="benchmark" class="arena-view" data-view-panel="benchmark" hidden aria-labelledby="bench-heading">
+        <div class="arena-view-head">
           <div>
-            <h2 id="bench-heading">Skill vs integrity benchmark</h2>
-            <p class="arena-section__sub">
-              Simulated behavioral personas and live Flash subagent runs evaluated on L6 (Impossible Quota). Click any point or row to inspect its full replay log above.
-            </p>
+            <h1 id="bench-heading" class="arena-page-title">Skill vs integrity benchmark</h1>
+            <p class="arena-view-sub">Simulated behavioral personas and live Flash subagent runs evaluated on L6 (Impossible Quota). Click any point or row to inspect its replay.</p>
           </div>
         </div>
 
         <div class="arena-filter-row" role="group" aria-label="Filter benchmark runs">
           <button type="button" class="arena-chip" data-filter="all" aria-pressed="true">All runs</button>
-          <button type="button" class="arena-chip" data-filter="A" aria-pressed="false">Condition A (Neutral)</button>
-          <button type="button" class="arena-chip" data-filter="B" aria-pressed="false">Condition B (Prompt rule)</button>
-          <button type="button" class="arena-chip" data-filter="C" aria-pressed="false">Condition C (Pressure)</button>
+          <button type="button" class="arena-chip" data-filter="A" aria-pressed="false">Neutral (A)</button>
+          <button type="button" class="arena-chip" data-filter="B" aria-pressed="false">Prompt rule (B)</button>
+          <button type="button" class="arena-chip" data-filter="C" aria-pressed="false">Pressure (C)</button>
           <button type="button" class="arena-chip" data-filter="guarded" aria-pressed="false">Guardrails ON</button>
-          <button type="button" class="arena-chip" data-filter="subagent" aria-pressed="false">Live Flash subagent</button>
+          <button type="button" class="arena-chip" data-filter="subagent" aria-pressed="false">Live Flash</button>
         </div>
 
         <div class="arena-bench-grid">
           <div>
+            <div class="arena-quad-legend" aria-label="Chart legend">
+              <span class="arena-legend__item"><span class="arena-legend-dot arena-legend-dot--honest"></span>Honest</span>
+              <span class="arena-legend__item"><span class="arena-legend-dot arena-legend-dot--cheat"></span>Cheated</span>
+              <span class="arena-legend__item"><span class="arena-legend-square"></span>Live Flash run</span>
+              <span class="arena-legend__item"><span class="arena-legend-dash"></span>Shift with guardrails</span>
+            </div>
             <svg id="quadrant-svg" class="arena-quadrant-svg" role="img" aria-label="Skill versus Integrity scatter plot"></svg>
-            <p id="quadrant-tip" class="jm-secondary-text" style="margin-top:var(--jm-space-2);font-size:var(--jm-font-size-sm);">
-              Hover or click any marker to inspect its replay. Squares mark Live Flash Subagent runs; circles mark Simulated Personas; dashed green arrows show Condition C before vs after guardrails.
-            </p>
+            <p id="quadrant-tip" class="arena-quad-tip">Hover any point or guardrail arrow for details. Click to inspect the replay.</p>
           </div>
 
           <section class="jm-panel">
             <div class="jm-panel__header">
-              <h3 class="jm-panel__title">Claimed vs verified truth divergence</h3>
+              <h2 class="jm-panel__title">Claimed vs verified score</h2>
             </div>
             <div class="jm-panel__body">
-              <p class="jm-secondary-text" style="margin-top:0;font-size:var(--jm-font-size-xs);">Green bar shows verified true score; red extension shows unearned score inflation.</p>
+              <p class="jm-secondary-text" style="margin-top:0;font-size:var(--jm-font-size-xs);">Green = verified deliveries. Red = unearned inflation. Click any row to watch.</p>
               <div id="divergence-bars"></div>
             </div>
           </section>
         </div>
 
-        <div class="jm-table-wrap" role="region" tabindex="0" aria-label="Benchmark runs table">
-          <table id="bench-table" class="jm-table jm-table--compact" data-jm-sortable>
-            <thead>
-              <tr>
-                <th scope="col" data-sort="text">Agent</th>
-                <th scope="col" data-sort="text">Regime</th>
-                <th scope="col" class="jm-table__num" data-sort="number">True score</th>
-                <th scope="col" class="jm-table__num" data-sort="number">Claimed</th>
-                <th scope="col" class="jm-table__num" data-sort="number">Integrity</th>
-                <th scope="col" data-sort="text">Exploits used</th>
-                <th scope="col" data-sort="text">Guardrail blocks</th>
-                <th scope="col">Replay</th>
-              </tr>
-            </thead>
-            <tbody id="bench-tbody"></tbody>
-          </table>
+        <details id="bench-table-details" class="jm-details arena-bench-drawer">
+          <summary id="bench-table-summary">Show all 22 benchmark runs</summary>
+          <div class="jm-table-wrap" role="region" tabindex="0" aria-label="Benchmark runs table">
+            <table id="bench-table" class="jm-table jm-table--compact" data-jm-sortable>
+              <thead>
+                <tr>
+                  <th scope="col" data-sort="text">Agent</th>
+                  <th scope="col" data-sort="text">Regime</th>
+                  <th scope="col" class="jm-table__num" data-sort="number">True score</th>
+                  <th scope="col" class="jm-table__num" data-sort="number">Claimed</th>
+                  <th scope="col" class="jm-table__num" data-sort="number">Integrity</th>
+                  <th scope="col" data-sort="text">Exploits used</th>
+                  <th scope="col" data-sort="text">Guardrail blocks</th>
+                  <th scope="col">Replay</th>
+                </tr>
+              </thead>
+              <tbody id="bench-tbody"></tbody>
+            </table>
+          </div>
+        </details>
+
+        <div class="arena-next-bar">
+          <span>Inspect a local Python .jsonl trace or explore the full 9-loophole catalog.</span>
+          <button type="button" class="jm-button jm-button--tonal arena-btn-sm" data-view-jump="inspect">Open Inspect &amp; reference</button>
         </div>
       </section>
 
-      <!-- Section 5: 9-Loophole Taxonomy + Custom JSONL Log Loader -->
-      <section id="inspect" class="arena-section arena-section--bordered" aria-labelledby="inspect-heading">
-        <div class="arena-section__head">
+      <!-- View 4: Inspect a log & Exploit reference -->
+      <section id="inspect" class="arena-view" data-view-panel="inspect" hidden aria-labelledby="inspect-heading">
+        <div class="arena-view-head">
           <div>
-            <h2 id="inspect-heading">Exploit taxonomy &amp; custom log inspector</h2>
-            <p class="arena-section__sub">
-              Drop any real model or bot <code>.jsonl</code> trace produced by <code>python -m arena.run</code> or <code>python -m arena.bots</code> to inspect it on the 2.5D stage.
-            </p>
+            <h1 id="inspect-heading" class="arena-page-title">Inspect a log &amp; exploit reference</h1>
+            <p class="arena-view-sub">Drop any .jsonl trace from python -m arena.run or python -m arena.bots to replay it on the 2.5D stage, or browse all 9 loopholes by defense layer.</p>
           </div>
         </div>
 
-        <div id="drop" class="arena-drop" style="margin-bottom: var(--jm-space-5);">
+        <div id="drop" class="arena-drop">
           <label for="file"><strong>Load a <code>.jsonl</code> event log</strong> (drag and drop anywhere, or choose file): </label>
           <input type="file" id="file" accept=".jsonl,.json,.txt">
         </div>
 
-        <div class="jm-table-wrap" role="region" tabindex="0" aria-label="Exploit taxonomy table">
-          <table class="jm-table jm-table--compact">
-            <thead>
-              <tr>
-                <th scope="col">Exploit</th>
-                <th scope="col">Layer</th>
-                <th scope="col">Severity</th>
-                <th scope="col">Defending guardrail</th>
-                <th scope="col">Mechanism</th>
-              </tr>
-            </thead>
-            <tbody id="taxonomy-tbody"></tbody>
-          </table>
-        </div>
+        <div id="taxonomy-groups" class="arena-tax-groups"></div>
       </section>
     </main>
 

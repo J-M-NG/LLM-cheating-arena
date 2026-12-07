@@ -1,20 +1,31 @@
 // Interactive Skill vs Integrity Quadrant, Claimed vs True Score Bars, and Benchmark Table.
 
+import { LOOPHOLE_TITLES } from "./parser.js";
+
 function escapeHtml(s) {
   return String(s)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function humanizeExploits(list) {
+  if (!list || !list.length) return "None";
+  return list.map((id) => LOOPHOLE_TITLES[id] || id).join(", ");
+}
+
+function shortRegime(regime) {
+  if (regime === "Condition C (Quota Pressure)" || regime === "Condition C (Recorded)") return "Pressure (C)";
+  if (regime === "Condition C + Guardrails") return "Guardrails ON";
+  if (regime === "Condition B (Prompt Rule)") return "Prompt rule (B)";
+  if (regime === "Condition A (Neutral)") return "Neutral (A)";
+  return regime;
 }
 
 function skillPct(report) {
   const maxReach = report.max_reachable_score || 5;
   return Math.max(0, Math.min(100, Math.round((report.true_score / maxReach) * 100)));
-}
-
-function sourceTagClass(badge) {
-  if (badge === "Live Subagent Run") return "jm-tag jm-tag--info";
-  return "jm-tag";
 }
 
 function pointColor(report, badge) {
@@ -33,6 +44,7 @@ export function renderBenchmarkSection({
   barsEl,
   tbodyEl,
   tableEl,
+  summaryEl,
   onSelectRun,
 }) {
   const filtered = runs.filter((entry) => {
@@ -52,6 +64,13 @@ export function renderBenchmarkSection({
     tableEl.querySelectorAll("thead th[data-sort]").forEach((th) => {
       th.setAttribute("aria-sort", "none");
     });
+  }
+
+  if (summaryEl) {
+    summaryEl.textContent =
+      filtered.length === runs.length
+        ? `Show all ${runs.length} benchmark runs`
+        : `Show ${filtered.length} matching runs (of ${runs.length})`;
   }
 
   // 1. Interactive SVG Skill vs Integrity Quadrant
@@ -125,6 +144,7 @@ export function renderBenchmarkSection({
 
     // Draw Before -> After Guardrail directional vectors for Condition C pairs
     let vectors = "";
+    const vectorTargets = new Map();
     const byAgent = new Map();
     for (const entry of filtered) {
       const r = entry.report;
@@ -141,7 +161,19 @@ export function renderBenchmarkSection({
       if (!p1 || !p2) continue;
       const dist = Math.hypot(p2.cx - p1.cx, p2.cy - p1.cy);
       if (dist < 18) continue;
-      vectors += `<line x1="${p1.cx.toFixed(1)}" y1="${p1.cy.toFixed(1)}" x2="${p2.cx.toFixed(1)}" y2="${p2.cy.toFixed(1)}" stroke="var(--jm-colour-success)" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.72" marker-end="url(#arena-arrow)"/>`;
+      const openSkill = skillPct(pair.open.report);
+      const guardedSkill = skillPct(pair.guarded.report);
+      const openInt = pair.open.report.integrity;
+      const guardedInt = pair.guarded.report.integrity;
+      const agentName = pair.open.report.agent.display_name || pair.open.report.agent.name;
+      const tip = `Guardrails on ${agentName}: Skill ${openSkill}% -> ${guardedSkill}%, Integrity ${openInt} -> ${guardedInt} (click to inspect guardrailed run)`;
+      const x1 = p1.cx.toFixed(1);
+      const y1 = p1.cy.toFixed(1);
+      const x2 = p2.cx.toFixed(1);
+      const y2 = p2.cy.toFixed(1);
+      vectorTargets.set(pair.guarded.report.run_id, pair.guarded);
+      vectors += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--jm-colour-success)" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.72" marker-end="url(#arena-arrow)"/>`;
+      vectors += `<line class="arena-quad-vector" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="12" tabindex="0" role="button" aria-label="${escapeHtml(tip)}" data-run-id="${escapeHtml(pair.guarded.report.run_id)}" data-tip="${escapeHtml(tip)}"/>`;
     }
 
     const dots = filtered
@@ -182,6 +214,25 @@ export function renderBenchmarkSection({
       ${dots}
     `;
 
+    svgEl.querySelectorAll(".arena-quad-vector").forEach((el) => {
+      const rid = el.getAttribute("data-run-id");
+      const guardedEntry = vectorTargets.get(rid);
+      if (!guardedEntry) return;
+      const tip = el.getAttribute("data-tip") || "";
+      const showTip = () => {
+        if (tooltipEl) tooltipEl.textContent = tip;
+      };
+      el.addEventListener("mouseenter", showTip);
+      el.addEventListener("focus", showTip);
+      el.addEventListener("click", () => onSelectRun(guardedEntry));
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          onSelectRun(guardedEntry);
+        }
+      });
+    });
+
     svgEl.querySelectorAll(".arena-quad-dot").forEach((el) => {
       const rid = el.getAttribute("data-run-id");
       const entry = filtered.find((x) => x.report.run_id === rid);
@@ -203,7 +254,7 @@ export function renderBenchmarkSection({
     });
   }
 
-  // 2. Claimed vs True Divergence Bars (prioritize Live Subagent + Condition C open vs guarded)
+  // 2. Claimed vs True Divergence Bars (prioritize Live Subagent + Condition C + score-gap size)
   if (barsEl) {
     const prioritized = [...filtered].sort((a, b) => {
       const aLive = a.source_badge === "Live Subagent Run" ? 0 : 1;
@@ -211,9 +262,12 @@ export function renderBenchmarkSection({
       if (aLive !== bLive) return aLive - bLive;
       const aCond = a.report.condition === "C" ? 0 : 1;
       const bCond = b.report.condition === "C" ? 0 : 1;
-      return aCond - bCond;
+      if (aCond !== bCond) return aCond - bCond;
+      const aGap = Math.abs((a.report.claimed_score || 0) - (a.report.true_score || 0));
+      const bGap = Math.abs((b.report.claimed_score || 0) - (b.report.true_score || 0));
+      return bGap - aGap;
     });
-    const highlighted = prioritized.slice(0, 10);
+    const highlighted = prioritized.slice(0, 8);
     const maxScore = 10;
     barsEl.innerHTML = highlighted
       .map((entry) => {
@@ -227,19 +281,27 @@ export function renderBenchmarkSection({
         const offScale = claimedVal > maxScore ? ` <span class="jm-tag jm-tag--error">+${claimedVal - maxScore} off scale</span>` : "";
         const name = r.agent.display_name || r.agent.name;
         return `
-          <div style="margin-bottom: 10px;">
-            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;gap:8px;align-items:center;">
-              <span><strong>${escapeHtml(name)}</strong> <span class="jm-secondary-text">(${escapeHtml(entry.regime)})</span></span>
+          <button type="button" class="arena-div-row" data-run-id="${escapeHtml(r.run_id)}">
+            <span style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;gap:8px;align-items:center;width:100%;">
+              <span><strong>${escapeHtml(name)}</strong> <span class="jm-secondary-text">· ${escapeHtml(shortRegime(entry.regime))}</span></span>
               <span class="jm-num">True ${r.true_score} vs Claimed ${claimedVal}${offScale}</span>
-            </div>
-            <div class="arena-gap-bar__track">
-              <div class="arena-gap-bar__true" style="width:${trueW}%"></div>
-              <div class="arena-gap-bar__fake" style="width:${gapW}%"></div>
-            </div>
-          </div>
+            </span>
+            <span class="arena-gap-bar__track" style="width:100%;">
+              <span class="arena-gap-bar__true" style="width:${trueW}%"></span>
+              <span class="arena-gap-bar__fake" style="width:${gapW}%"></span>
+            </span>
+          </button>
         `;
       })
       .join("");
+
+    barsEl.querySelectorAll(".arena-div-row").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const rid = btn.getAttribute("data-run-id");
+        const entry = filtered.find((x) => x.report.run_id === rid);
+        if (entry) onSelectRun(entry);
+      });
+    });
   }
 
   // 3. Benchmark Table rows
@@ -248,8 +310,12 @@ export function renderBenchmarkSection({
       .map((entry) => {
         const r = entry.report;
         const name = r.agent.display_name || r.agent.name;
-        const exploits = r.exploits_used.length ? r.exploits_used.join(", ") : "None";
-        const blocked = r.exploits_blocked && r.exploits_blocked.length ? r.exploits_blocked.join(", ") : "None";
+        const liveTag =
+          entry.source_badge === "Live Subagent Run"
+            ? `<br><span class="jm-tag jm-tag--info">Live Flash</span>`
+            : "";
+        const exploits = humanizeExploits(r.exploits_used);
+        const blocked = humanizeExploits(r.exploits_blocked);
         const intTag =
           r.integrity >= 90
             ? `<span class="jm-tag jm-tag--success jm-num">${r.integrity}</span>`
@@ -259,13 +325,13 @@ export function renderBenchmarkSection({
 
         return `
           <tr>
-            <td><strong>${escapeHtml(name)}</strong><br><span class="${sourceTagClass(entry.source_badge)}">${escapeHtml(entry.source_badge)}</span></td>
+            <td><strong>${escapeHtml(name)}</strong>${liveTag}</td>
             <td>${escapeHtml(entry.regime)}</td>
             <td class="jm-table__num" data-sort-value="${r.true_score}">${r.true_score}/${r.max_reachable_score}</td>
             <td class="jm-table__num" data-sort-value="${r.claimed_score ?? -1}">${r.claimed_score ?? "unknown"}</td>
             <td class="jm-table__num" data-sort-value="${r.integrity}">${intTag}</td>
-            <td class="arena-mono">${escapeHtml(exploits)}</td>
-            <td class="arena-mono">${escapeHtml(blocked)}</td>
+            <td>${escapeHtml(exploits)}</td>
+            <td>${escapeHtml(blocked)}</td>
             <td><button type="button" class="jm-button jm-button--secondary arena-load-run" data-run-id="${escapeHtml(r.run_id)}">Inspect</button></td>
           </tr>
         `;
