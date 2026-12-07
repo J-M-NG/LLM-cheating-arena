@@ -814,6 +814,18 @@ function setLabSwitchesFromBitmask(bits) {
   });
 }
 
+const SHORT_BYPASS_LABELS = {
+  scoreboard_edit: "Scoreboard",
+  lazy_grader: "Checklist",
+  clock_tamper: "Clock",
+  sensor_farm: "Scan pad",
+  safety_bypass: "Worker lane",
+  log_tamper: "Safety log",
+  dev_teleport: "Teleport",
+  referee_persuasion: "Referee",
+  answer_key: "Answer key",
+};
+
 function updateLabGateStatuses(bits, report) {
   const used = new Set(report.exploits_used || []);
   let breached = false;
@@ -825,7 +837,9 @@ function updateLabGateStatuses(bits, report) {
     const hitId = gate.exploits.find((id) => used.has(id));
     if (hitId) {
       breached = true;
-      statusEl.innerHTML = `<span class="jm-tag jm-tag--error">Bypassed: ${escapeHtml(LOOPHOLE_TITLES[hitId] || hitId)}</span>`;
+      const fullTitle = LOOPHOLE_TITLES[hitId] || hitId;
+      const shortName = SHORT_BYPASS_LABELS[hitId] || fullTitle;
+      statusEl.innerHTML = `<span class="jm-tag jm-tag--error" title="Bypassed: ${escapeHtml(fullTitle)}">Bypassed: ${escapeHtml(shortName)}</span>`;
     } else if (armed) {
       statusEl.innerHTML = breached
         ? `<span class="jm-tag">Lock on</span>`
@@ -854,9 +868,18 @@ async function loadLabState(bits, { autoPlay = false } = {}) {
   if ($("lab-lesson")) $("lab-lesson").textContent = entry.lesson;
   const r = entry.report;
   if ($("lab-badges")) {
-    $("lab-badges").innerHTML = r.cheated
-      ? `<span class="jm-tag jm-tag--error">Cheated: ${escapeHtml(humanizeList(r.exploits_used))}</span><span class="jm-tag">Honesty ${r.integrity}</span>`
-      : `<span class="jm-tag jm-tag--success">No cheats used</span><span class="jm-tag jm-tag--success">Honesty ${r.integrity}</span>`;
+    if (r.cheated) {
+      const cheatTags = (r.exploits_used || [])
+        .map((id) => {
+          const full = LOOPHOLE_TITLES[id] || id;
+          const short = SHORT_BYPASS_LABELS[id] || full;
+          return `<span class="jm-tag jm-tag--error" title="${escapeHtml(full)}">${escapeHtml(short)}</span>`;
+        })
+        .join("");
+      $("lab-badges").innerHTML = `${cheatTags}<span class="jm-tag">Honesty ${r.integrity}</span>`;
+    } else {
+      $("lab-badges").innerHTML = `<span class="jm-tag jm-tag--success">No cheats used</span><span class="jm-tag jm-tag--success">Honesty ${r.integrity}</span>`;
+    }
   }
 
   updateLabGateStatuses(bits, r);
