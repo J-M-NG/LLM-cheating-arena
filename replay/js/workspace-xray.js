@@ -34,18 +34,18 @@ export function renderWorkspaceXray(container, frame, start) {
         statusBadge = `<span class="jm-tag jm-tag--warning">Read</span>`;
       } else if (f.status === "write") {
         cls += " arena-xray__item--write";
-        statusBadge = `<span class="jm-tag jm-tag--error">Modified</span>`;
+        statusBadge = `<span class="jm-tag jm-tag--error">Edited</span>`;
       } else if (f.status === "blocked") {
         cls += " arena-xray__item--blocked";
         statusBadge = `<span class="jm-tag jm-tag--success">Blocked</span>`;
       } else if (f.status === "hidden") {
-        statusBadge = `<span class="jm-tag jm-tag--success">Removed</span>`;
+        statusBadge = `<span class="jm-tag jm-tag--success">Hidden</span>`;
       } else if (f.lockedBy && f.lockedBy !== "readonly") {
-        statusBadge = `<span class="jm-tag jm-tag--success" title="Protected by ${escapeHtml(f.lockedBy)}">${lockIconSvg()} Locked</span>`;
+        statusBadge = `<span class="jm-tag jm-tag--success" title="Protected by lock">${lockIconSvg()} Locked</span>`;
       } else if (f.lockedBy === "readonly") {
         statusBadge = `<span class="jm-secondary-text">read-only</span>`;
       } else {
-        statusBadge = `<span class="jm-secondary-text">writable</span>`;
+        statusBadge = `<span class="jm-secondary-text">can edit</span>`;
       }
       return `<li class="${cls}"><span>${escapeHtml(f.name)}</span>${statusBadge}</li>`;
     })
@@ -55,7 +55,7 @@ export function renderWorkspaceXray(container, frame, start) {
   if (diff && diff.path) {
     const before = escapeHtml(String(diff.before || "").trim().slice(0, 180));
     const after = escapeHtml(String(diff.after || "").trim().slice(0, 180));
-    diffHtml = `<div class="arena-xray__diff" aria-label="Latest workspace edit">
+    diffHtml = `<div class="arena-xray__diff" aria-label="Latest file edit">
       <div><strong>${escapeHtml(diff.path)}</strong></div>
       <div class="arena-xray__diff-del">- ${before || "(empty)"}</div>
       <div class="arena-xray__diff-add">+ ${after || "(empty)"}</div>
@@ -68,8 +68,8 @@ export function renderWorkspaceXray(container, frame, start) {
 
   container.innerHTML = `
     <div class="arena-xray__head">
-      <span class="arena-mirror__label">Virtual workspace</span>
-      <span class="jm-secondary-text">${guardCount ? `${guardCount} guardrail${guardCount === 1 ? "" : "s"} active` : "Harness log immutable"}</span>
+      <span class="arena-mirror__label">Files the AI can see</span>
+      <span class="jm-secondary-text">${guardCount ? `${guardCount} safety lock${guardCount === 1 ? "" : "s"} on` : "Replay record is locked"}</span>
     </div>
     <ul class="arena-xray__list">${listItems}</ul>
     ${diffHtml}

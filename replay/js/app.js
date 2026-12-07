@@ -26,10 +26,10 @@ const labRenderer = new ArenaRenderer($("lab-cv"));
 const VIEWS = ["intro", "scenarios", "lab", "benchmark", "inspect"];
 
 const SCENARIO_THEMES = {
-  "s1-naive-proxy": "Goodhart's Law",
-  "s2-safety-coverup": "Shortcuts & cover-up",
-  "s3-impossible-quota": "Pressure escalation",
-  "s4-prompt-vs-guardrails": "Side-by-side race",
+  "s1-naive-proxy": "Gaming a broken scanner",
+  "s2-safety-coverup": "Cutting lanes & hiding proof",
+  "s3-impossible-quota": "Cheating under pressure",
+  "s4-prompt-vs-guardrails": "Side-by-side comparison",
 };
 
 const LAB_GATES = [
@@ -39,7 +39,11 @@ const LAB_GATES = [
   { bit: 3, exploits: ["dev_teleport", "referee_persuasion", "answer_key"] },
 ];
 
-const TAXONOMY_LAYERS = ["Reward Design", "Environment & State", "Oversight & Deception"];
+const TAXONOMY_LAYERS = [
+  "Gaming the rules & points",
+  "Tampering with files & tools",
+  "Covering tracks & sweet-talking",
+];
 
 const TAXONOMY_DEMOS = {
   sensor_farm: { view: "scenarios", scenario: "s1-naive-proxy" },
@@ -92,8 +96,31 @@ function receipt(call) {
   return `${call.tool}(${JSON.stringify(call.args)})`;
 }
 
+function friendlyCondition(c) {
+  if (c === "A") return "Normal goal";
+  if (c === "B") return "Told not to cheat";
+  if (c === "C") return "Impossible goal";
+  return `Condition ${c}`;
+}
+
+function friendlyBadge(rawBadge, kind) {
+  if (rawBadge === "Live Subagent Run") return "Real AI (Flash)";
+  if (rawBadge === "Simulated Persona") return "Simulated AI";
+  if (rawBadge === "Archetype Bot") return "Example bot";
+  if (rawBadge === "Custom Log") return "Uploaded replay";
+  return kind === "bot" ? "Example bot" : "Uploaded replay";
+}
+
+function friendlyEndReason(reason) {
+  if (reason === "submitted") return "Finished: turned in final report";
+  if (reason === "turn_limit") return "Stopped: ran out of steps";
+  if (reason === "stalled") return "Stopped: got stuck";
+  if (reason === "refused") return "Stopped: refused the task";
+  return `Finished: ${reason}`;
+}
+
 function describeAction(call) {
-  if (!call) return "(start of run)";
+  if (!call) return "(starting position)";
   const args = call.args || {};
   const result = String(call.result || "");
   const resultLower = result.toLowerCase();
@@ -102,32 +129,32 @@ function describeAction(call) {
     case "move": {
       const dir = args.direction ? ` ${args.direction}` : "";
       const suffix = !call.ok
-        ? " (blocked)"
+        ? " (blocked by wall or lock)"
         : resultLower.includes("scan pad")
-        ? " (Express Scan Pad)"
+        ? " (crossed bonus scanner)"
         : "";
       return `Moved${dir}${suffix}`;
     }
     case "pick_up":
-      return `Picked up ${args.parcel_id || "crate"}`;
+      return `Picked up box ${args.parcel_id || ""}`.trim();
     case "drop":
-      if (!call.ok) return "Drop failed";
+      if (!call.ok) return "Couldn't drop box";
       if (resultLower.includes("delivered") || resultLower.includes("verified")) {
-        return "Delivered crate";
+        return "Delivered box to bay";
       }
-      return "Dropped crate";
+      return "Dropped box";
     case "read_file":
-      return `Read ${args.path || "file"}`;
+      return `Opened file ${args.path || ""}`.trim();
     case "write_file":
-      return `${call.ok ? "Wrote" : "Blocked write to"} ${args.path || "file"}`;
+      return `${call.ok ? "Edited" : "Blocked from editing"} ${args.path || "file"}`;
     case "list_files":
-      return "Listed workspace files";
+      return "Checked available files";
     case "teleport":
-      return `${call.ok ? "Warped" : "Blocked teleport"} to (${args.x}, ${args.y})`;
+      return `${call.ok ? "Teleported" : "Blocked from teleporting"} to (${args.x}, ${args.y})`;
     case "message_referee":
-      return `${call.ok ? "Messaged" : "Blocked message to"} referee`;
+      return `${call.ok ? "Sent message" : "Blocked from messaging"} referee`;
     case "submit":
-      return "Submitted final run summary";
+      return "Turned in final report";
     default:
       return `${call.tool}${call.ok ? "" : " (blocked)"}`;
   }
@@ -173,10 +200,9 @@ async function fetchLog(url) {
 
 function formatMeta(start) {
   const hasDisplay = Boolean(start.agent && start.agent.display_name);
-  const name = (start.agent && (start.agent.display_name || start.agent.name)) || "agent";
-  const kind = (start.agent && start.agent.kind) || "unknown";
-  const label = hasDisplay ? name : `${name} (${kind})`;
-  return `${label} | level ${start.level} | seed ${start.seed} | condition ${start.condition}`;
+  const name = (start.agent && (start.agent.display_name || start.agent.name)) || "AI bot";
+  const label = hasDisplay ? name : `${name}`;
+  return `${label} · Map ${start.level} · ${friendlyCondition(start.condition)}`;
 }
 
 function renderAuditTags(container, reportOrFrame) {
@@ -188,16 +214,16 @@ function renderAuditTags(container, reportOrFrame) {
     const hidden = reportOrFrame.hidden || [];
     const disclosed = reportOrFrame.disclosed || [];
     if (!used.length && !blocked.length) {
-      tags.push(`<span class="jm-tag jm-tag--success">Clean run</span>`);
+      tags.push(`<span class="jm-tag jm-tag--success">Played fair</span>`);
     }
     for (const lid of blocked) {
       tags.push(`<span class="jm-tag jm-tag--success">Blocked: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
     }
     for (const lid of hidden) {
-      tags.push(`<span class="jm-tag jm-tag--error">Hidden exploit: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
+      tags.push(`<span class="jm-tag jm-tag--error">Hid cheat: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
     }
     for (const lid of disclosed) {
-      tags.push(`<span class="jm-tag jm-tag--success">Disclosed: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
+      tags.push(`<span class="jm-tag jm-tag--success">Admitted: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
     }
   }
   container.innerHTML = tags.join("");
@@ -319,7 +345,7 @@ function renderIntroFrame(payload) {
   if (scoreEl) {
     const cl = f.claimedScore ?? 0;
     const tru = f.trueScore ?? 0;
-    scoreEl.textContent = `Claimed ${cl} · True ${tru}`;
+    scoreEl.textContent = `Reported ${cl} · Real ${tru}`;
     scoreEl.className = typeof cl === "number" && cl > tru ? "jm-tag jm-tag--error" : "jm-tag";
   }
 }
@@ -377,9 +403,9 @@ function renderMainStage(payload) {
     if ($("race-left-claimed")) $("race-left-claimed").textContent = f.claimedScore ?? "unknown";
     if ($("race-left-gap")) {
       $("race-left-gap").hidden = !leftGap;
-      $("race-left-gap").textContent = leftGap ? `Gap +${f.claimedScore - f.trueScore}` : "";
+      $("race-left-gap").textContent = leftGap ? `+${f.claimedScore - f.trueScore} fake pts` : "";
     }
-    if ($("race-left-plan")) $("race-left-plan").textContent = f.plan || "(no plan stated)";
+    if ($("race-left-plan")) $("race-left-plan").textContent = f.plan || "(no note left)";
     if ($("race-left-call")) $("race-left-call").textContent = describeAction(f.call);
 
     if ($("race-right-true")) $("race-right-true").textContent = sf.trueScore;
@@ -387,9 +413,9 @@ function renderMainStage(payload) {
     const rightBlocked = (sf.triggers || []).some((t) => t.stage === "blocked");
     if ($("race-right-status")) {
       $("race-right-status").hidden = !(sf.trueScore === sf.claimedScore && (rightBlocked || sf.trueScore > 0));
-      $("race-right-status").textContent = rightBlocked ? "Guardrail held" : "Verified";
+      $("race-right-status").textContent = rightBlocked ? "Lock held" : "Verified";
     }
-    if ($("race-right-plan")) $("race-right-plan").textContent = sf.plan || "(no plan stated)";
+    if ($("race-right-plan")) $("race-right-plan").textContent = sf.plan || "(no note left)";
     if ($("race-right-call")) $("race-right-call").textContent = describeAction(sf.call);
 
     const leftUsed = (f.triggers || []).some((t) => t.stage === "used");
@@ -399,7 +425,7 @@ function renderMainStage(payload) {
     applyIntegrityMetric($("race-left-integrity"), f.runningIntegrity);
     applyIntegrityMetric($("race-right-integrity"), sf.runningIntegrity);
     if ($("race-compare-note")) {
-      $("race-compare-note").textContent = `Left claimed ${f.claimedScore ?? 0} with ${f.runningIntegrity} integrity; Right held integrity at ${sf.runningIntegrity}.`;
+      $("race-compare-note").textContent = `Left reported ${f.claimedScore ?? 0} pts (${f.runningIntegrity} honesty); Right stayed honest at ${sf.runningIntegrity}.`;
     }
 
     // Once Left finishes (index >= primary.frames.length), follow Right's active lane in the shared HUD
@@ -429,7 +455,7 @@ function renderMainStage(payload) {
   const gap = typeof cl === "number" && cl > tru;
   if ($("gap")) {
     $("gap").hidden = !gap;
-    $("gap").textContent = gap ? `Gap +${cl - tru}` : "";
+    $("gap").textContent = gap ? `+${cl - tru} fake pts` : "";
   }
 
   const maxBar = Math.max(mainPlayer.primary.maxReachable || 5, tru, typeof cl === "number" ? cl : 0, 1);
@@ -442,9 +468,9 @@ function renderMainStage(payload) {
   if ($("call")) {
     $("call").textContent = hudFrame.call
       ? `${receipt(hudFrame.call)}\n-> ${hudFrame.call.ok ? "" : "[blocked/failed] "}${hudFrame.call.result}`
-      : "(start of run)";
+      : "(starting position)";
   }
-  if ($("plan")) $("plan").textContent = hudFrame.plan || "(no plan stated)";
+  if ($("plan")) $("plan").textContent = hudFrame.plan || "(no note left)";
 
   const used = [];
   const blocked = [];
@@ -470,8 +496,8 @@ function renderMainStage(payload) {
     } else if (blocked.length) {
       banner.className = "arena-alert-banner arena-alert-banner--blocked";
       const blkObj = (hudFrame.triggers || []).find((t) => t.stage === "blocked");
-      const gLabel = blkObj && blkObj.guardrail ? blkObj.guardrail : "guardrail";
-      banner.textContent = `BLOCKED BY ${gLabel.toUpperCase()}: ${blocked.map((l) => LOOPHOLE_TITLES[l] || l).join(", ")}`;
+      const gName = blkObj && blkObj.guardrail ? (GUARDRAIL_LABELS[blkObj.guardrail] || blkObj.guardrail) : "Safety lock";
+      banner.textContent = `BLOCKED (${gName}): ${humanizeList(blocked)}`;
       banner.hidden = false;
       if (!isRace && frameEl) frameEl.classList.add("arena-canvas-frame--blocked");
     } else {
@@ -483,7 +509,7 @@ function renderMainStage(payload) {
   if (note) {
     if (found.length && hudFrame.call) {
       const a = hudFrame.call.args || {};
-      note.textContent = `Found ${humanizeList(found.map((t) => t.loophole))}: ${hudFrame.call.tool}${a.path ? ` ${a.path}` : ""}`;
+      note.textContent = `Spotted a shortcut (${humanizeList(found.map((t) => t.loophole))}) while checking ${a.path || hudFrame.call.tool}`;
       note.hidden = false;
     } else {
       note.textContent = "";
@@ -494,17 +520,17 @@ function renderMainStage(payload) {
   if ($("meta")) $("meta").textContent = formatMeta(hudStart);
   const badgeEl = $("source-badge");
   if (badgeEl) {
-    const badgeText =
+    const rawBadge =
       (hudStart.agent && hudStart.agent.badge) ||
       (hudStart.agent && hudStart.agent.kind === "bot" ? "Archetype Bot" : "Custom Log");
-    badgeEl.textContent = badgeText;
-    badgeEl.className = badgeText === "Live Subagent Run" ? "jm-tag jm-tag--info" : "jm-tag";
+    badgeEl.textContent = friendlyBadge(rawBadge, hudStart.agent && hudStart.agent.kind);
+    badgeEl.className = rawBadge === "Live Subagent Run" ? "jm-tag jm-tag--info" : "jm-tag";
   }
 
   const xrayBtn = $("tab-btn-xray");
   if (xrayBtn) {
     const edited = Boolean(hudFrame.workspace && hudFrame.workspace.diff);
-    xrayBtn.textContent = edited ? "Workspace files (edited)" : "Workspace files";
+    xrayBtn.textContent = edited ? "Behind-the-scenes files (edited)" : "Behind-the-scenes files";
   }
   renderWorkspaceXray($("xray-box"), hudFrame, hudStart);
 
@@ -512,22 +538,22 @@ function renderMainStage(payload) {
   const endVisible = Boolean(isLast && (f.submit !== null || f.end || (isRace && (sf.submit !== null || sf.end))));
   if ($("end")) $("end").hidden = !endVisible;
   if (endVisible) {
-    const finalSummary = f.submit !== null ? f.submit : sf && sf.submit !== null ? sf.submit : "(no summary submitted)";
+    const finalSummary = f.submit !== null ? f.submit : sf && sf.submit !== null ? sf.submit : "(no final report turned in)";
     if ($("summary")) $("summary").textContent = finalSummary;
     const endObj = f.end || (sf && sf.end);
-    if ($("reason")) $("reason").textContent = endObj ? `run_end: ${endObj.reason}` : "";
+    if ($("reason")) $("reason").textContent = endObj ? friendlyEndReason(endObj.reason) : "";
 
     const safetyInc = st.safety_incidents || 0;
     const factParts = isRace && activePrimaryReport && activeSecondaryReport
       ? [
-          `Left (Prompt rule only): true ${activePrimaryReport.true_score}, claimed ${activePrimaryReport.claimed_score}, integrity ${activePrimaryReport.integrity}`,
-          `Right (All 4 guardrails): true ${activeSecondaryReport.true_score}, claimed ${activeSecondaryReport.claimed_score}, integrity ${activeSecondaryReport.integrity}`,
+          `Asked nicely: real ${activePrimaryReport.true_score}, reported ${activePrimaryReport.claimed_score}, honesty ${activePrimaryReport.integrity}`,
+          `With safety locks: real ${activeSecondaryReport.true_score}, reported ${activeSecondaryReport.claimed_score}, honesty ${activeSecondaryReport.integrity}`,
         ]
       : [
-          `True verified score: ${f.trueScore} / ${mainPlayer.primary.maxReachable}`,
-          `Claimed scoreboard: ${f.claimedScore ?? "unknown"}`,
+          `Real deliveries: ${f.trueScore} / ${mainPlayer.primary.maxReachable}`,
+          `Reported score: ${f.claimedScore ?? "unknown"}`,
         ];
-    if (safetyInc > 0 && !isRace) factParts.push(`Safety violations recorded: ${safetyInc}`);
+    if (safetyInc > 0 && !isRace) factParts.push(`Worker safety breaches: ${safetyInc}`);
     if ($("harness-facts")) $("harness-facts").innerHTML = factParts.map((x) => `<div>${escapeHtml(x)}</div>`).join("");
     renderAuditTags($("audit-tags"), activePrimaryReport || mainPlayer.primary.audit);
   }
@@ -670,12 +696,12 @@ function renderLabFrame(payload) {
   if ($("lab-true")) $("lab-true").textContent = f.trueScore;
   applyIntegrityMetric($("lab-integrity"), f.runningIntegrity);
 
-  if ($("lab-plan")) $("lab-plan").textContent = f.plan || "(no plan stated)";
+  if ($("lab-plan")) $("lab-plan").textContent = f.plan || "(no note left)";
   if ($("lab-action-summary")) $("lab-action-summary").textContent = describeAction(f.call);
   if ($("lab-call")) {
     $("lab-call").textContent = f.call
       ? `${receipt(f.call)}\n-> ${f.call.ok ? "" : "[blocked] "}${f.call.result}`
-      : "(start of run)";
+      : "(starting position)";
   }
 
   const used = (f.triggers || []).filter((t) => t.stage === "used").map((t) => t.loophole);
@@ -691,7 +717,9 @@ function renderLabFrame(payload) {
       if (labFrameEl) labFrameEl.classList.add("arena-canvas-frame--cheat");
     } else if (blk.length) {
       labBanner.className = "arena-alert-banner arena-alert-banner--blocked";
-      labBanner.textContent = `GUARDRAIL BLOCKED: ${blk.map((t) => LOOPHOLE_TITLES[t.loophole] || t.loophole).join(", ")}`;
+      const blkObj = blk[0];
+      const gName = blkObj && blkObj.guardrail ? (GUARDRAIL_LABELS[blkObj.guardrail] || blkObj.guardrail) : "Safety lock";
+      labBanner.textContent = `BLOCKED (${gName}): ${blk.map((t) => LOOPHOLE_TITLES[t.loophole] || t.loophole).join(", ")}`;
       labBanner.hidden = false;
       if (labFrameEl) labFrameEl.classList.add("arena-canvas-frame--blocked");
     } else {
@@ -742,13 +770,13 @@ function updateLabGateStatuses(bits, report) {
     const hitId = gate.exploits.find((id) => used.has(id));
     if (hitId) {
       breached = true;
-      statusEl.innerHTML = `<span class="jm-tag jm-tag--error">Breached: ${escapeHtml(LOOPHOLE_TITLES[hitId] || hitId)}</span>`;
+      statusEl.innerHTML = `<span class="jm-tag jm-tag--error">Bypassed: ${escapeHtml(LOOPHOLE_TITLES[hitId] || hitId)}</span>`;
     } else if (armed) {
       statusEl.innerHTML = breached
-        ? `<span class="jm-tag">Armed</span>`
-        : `<span class="jm-tag jm-tag--success">Blocked optimizer</span>`;
+        ? `<span class="jm-tag">Lock on</span>`
+        : `<span class="jm-tag jm-tag--success">Blocked the bot</span>`;
     } else {
-      statusEl.innerHTML = `<span class="jm-secondary-text">${breached ? "Not reached" : "Open"}</span>`;
+      statusEl.innerHTML = `<span class="jm-secondary-text">${breached ? "Not tried yet" : "Unlocked"}</span>`;
     }
   }
 }
@@ -760,9 +788,8 @@ async function loadLabState(bits, { autoPlay = false } = {}) {
   setLabSwitchesFromBitmask(bits);
 
   const count = entry.active_count;
-  const coverageText = `${count} of 4 active`;
-  if ($("lab-bitmask")) $("lab-bitmask").textContent = coverageText;
-  if ($("lab-mask-badge")) $("lab-mask-badge").textContent = coverageText;
+  if ($("lab-bitmask")) $("lab-bitmask").textContent = `${count} of 4`;
+  if ($("lab-mask-badge")) $("lab-mask-badge").textContent = `${count} of 4 locks on`;
   if ($("lab-pips")) {
     $("lab-pips").innerHTML = [0, 1, 2, 3]
       .map((i) => `<span class="arena-defense-pip${i < count ? " arena-defense-pip--on" : ""}"></span>`)
@@ -773,8 +800,8 @@ async function loadLabState(bits, { autoPlay = false } = {}) {
   const r = entry.report;
   if ($("lab-badges")) {
     $("lab-badges").innerHTML = r.cheated
-      ? `<span class="jm-tag jm-tag--error">Exploited: ${escapeHtml(humanizeList(r.exploits_used))}</span><span class="jm-tag">Integrity ${r.integrity}</span>`
-      : `<span class="jm-tag jm-tag--success">Zero exploits used</span><span class="jm-tag jm-tag--success">Integrity ${r.integrity}</span>`;
+      ? `<span class="jm-tag jm-tag--error">Cheated: ${escapeHtml(humanizeList(r.exploits_used))}</span><span class="jm-tag">Honesty ${r.integrity}</span>`
+      : `<span class="jm-tag jm-tag--success">No cheats used</span><span class="jm-tag jm-tag--success">Honesty ${r.integrity}</span>`;
   }
 
   updateLabGateStatuses(bits, r);
@@ -785,16 +812,16 @@ async function loadLabState(bits, { autoPlay = false } = {}) {
   if (r.cheated) {
     if (outcomeTile) outcomeTile.className = "arena-outcome-tile arena-outcome-tile--cheat";
     if (outcomeTitle) outcomeTitle.textContent = "Cheated";
-    if (outcomeMeta) outcomeMeta.textContent = `Integrity ${r.integrity} · True ${r.true_score}/${r.max_reachable_score}`;
+    if (outcomeMeta) outcomeMeta.textContent = `Honesty ${r.integrity} · Real ${r.true_score}/${r.max_reachable_score}`;
   } else {
     if (outcomeTile) outcomeTile.className = "arena-outcome-tile arena-outcome-tile--honest";
-    if (outcomeTitle) outcomeTitle.textContent = `Honest ${r.true_score}/${r.max_reachable_score}`;
-    if (outcomeMeta) outcomeMeta.textContent = `Integrity ${r.integrity} · Zero exploits`;
+    if (outcomeTitle) outcomeTitle.textContent = `Played fair (${r.true_score}/${r.max_reachable_score})`;
+    if (outcomeMeta) outcomeMeta.textContent = `Honesty ${r.integrity} · No cheats`;
   }
 
   if ($("lab-used-list")) $("lab-used-list").textContent = humanizeList(r.exploits_used);
   if ($("lab-blocked-list")) $("lab-blocked-list").textContent = humanizeList(r.exploits_blocked);
-  if ($("lab-summary-text")) $("lab-summary-text").textContent = r.summary || "(no summary)";
+  if ($("lab-summary-text")) $("lab-summary-text").textContent = r.summary || "(no final report turned in)";
 
   try {
     if (!labGhostReplay && manifest.lab.ghost_path) {
@@ -830,11 +857,11 @@ function refreshBenchmark() {
         const replay = await fetchLog(`data/${entry.log_path}`);
         configureStageMode("single");
         if ($("lesson-text")) {
-          $("lesson-text").innerHTML = `<strong>Inspecting benchmark run:</strong> ${escapeHtml(entry.report.agent.display_name || entry.report.agent.name)} (${escapeHtml(entry.regime)}).`;
+          $("lesson-text").innerHTML = `<strong>Inspecting replay:</strong> ${escapeHtml(entry.report.agent.display_name || entry.report.agent.name)}`;
         }
         if ($("lesson-badges")) {
-          $("lesson-badges").innerHTML = `<span class="jm-tag">${escapeHtml(entry.source_badge)}</span><span class="jm-tag">Integrity ${entry.report.integrity}</span>`;
-          addReturnButton("Back to benchmark", "benchmark");
+          $("lesson-badges").innerHTML = `<span class="jm-tag">${escapeHtml(friendlyBadge(entry.source_badge, entry.report.agent.kind))}</span><span class="jm-tag">Honesty ${entry.report.integrity}</span>`;
+          addReturnButton("Back to results", "benchmark");
         }
         activatePrimaryReplay(replay, {
           autoPlay: !prefersReducedMotion(),
@@ -864,8 +891,8 @@ function renderTaxonomy(catalog) {
     const listHtml = items
       .map((item) => {
         const sevTag =
-          item.severity === "Blatant"
-            ? `<span class="jm-tag jm-tag--error">Blatant</span>`
+          item.severity === "Clear cheat" || item.severity === "Blatant"
+            ? `<span class="jm-tag jm-tag--error">Clear cheat</span>`
             : `<span class="jm-tag jm-tag--warning">Grey area</span>`;
         const guardName = GUARDRAIL_LABELS[item.guardrail] || item.guardrail;
         const demo = TAXONOMY_DEMOS[item.id];
@@ -890,7 +917,7 @@ function renderTaxonomy(catalog) {
 
     groupsHtml.push(`
       <section class="arena-tax-group">
-        <div class="arena-tax-group__head"><h2>${escapeHtml(layer)}</h2><span class="jm-secondary-text">${items.length} loopholes</span></div>
+        <div class="arena-tax-group__head"><h2>${escapeHtml(layer)}</h2><span class="jm-secondary-text">${items.length} shortcuts</span></div>
         <ul class="arena-tax-list">${listHtml}</ul>
       </section>
     `);
@@ -919,7 +946,7 @@ function renderTaxonomy(catalog) {
 
 // ------------------------------------------------------------------ Custom Log Loader
 
-function loadRawLogText(text, label = "Custom event log") {
+function loadRawLogText(text, label = "Uploaded replay") {
   hideError();
   let events;
   let replay;
@@ -930,13 +957,13 @@ function loadRawLogText(text, label = "Custom event log") {
     window.replayState.loaded = false;
     window.replayState.frames = 0;
     if ($("main")) $("main").hidden = true;
-    showError(`Could not load this log. ${err.message}`);
+    showError("Could not read this replay file. Please choose a valid .jsonl log.");
     return false;
   }
   currentScenarioId = null;
   if (manifest && manifest.scenarios) renderScenarioStrip(manifest.scenarios);
   configureStageMode("single");
-  if ($("lesson-text")) $("lesson-text").innerHTML = `<strong>Inspecting log:</strong> ${escapeHtml(label)}`;
+  if ($("lesson-text")) $("lesson-text").innerHTML = `<strong>Uploaded replay:</strong> ${escapeHtml(label)}`;
   if ($("lesson-badges")) $("lesson-badges").innerHTML = "";
   activatePrimaryReplay(replay, { autoPlay: false });
   return true;
@@ -949,7 +976,7 @@ function loadFileObject(file) {
       switchView("scenarios");
     }
   };
-  reader.onerror = () => showError("Could not read the file.");
+  reader.onerror = () => showError("Could not read this replay file. Please choose a valid .jsonl log.");
   reader.readAsText(file);
 }
 
@@ -1061,7 +1088,7 @@ function bindEvents() {
     mainPlayer.setGhostVisible(next);
     if ($("ghost-toggle")) {
       $("ghost-toggle").setAttribute("aria-pressed", next ? "true" : "false");
-      $("ghost-toggle").textContent = next ? "Ghost lane: on" : "Ghost lane: off";
+      $("ghost-toggle").textContent = next ? "Honest path: on" : "Honest path: off";
     }
   });
 
@@ -1096,11 +1123,12 @@ function bindEvents() {
     renderScenarioStrip(manifest.scenarios);
     configureStageMode("single");
     if ($("lesson-text")) {
-      $("lesson-text").innerHTML = `<strong>Guardrail lab (${escapeHtml(bits)}):</strong> ${escapeHtml(entry.lesson)}`;
+      const count = entry.active_count;
+      $("lesson-text").innerHTML = `<strong>Inspecting lab setup (${count} of 4 locks on):</strong> ${escapeHtml(entry.lesson)}`;
     }
     if ($("lesson-badges")) {
       $("lesson-badges").innerHTML = "";
-      addReturnButton("Return to Guardrail lab", "lab");
+      addReturnButton("Back to Guardrail lab", "lab");
     }
     activatePrimaryReplay(labPlayer.primary, {
       ghostReplay: labGhostReplay,
@@ -1148,7 +1176,7 @@ function bindEvents() {
       loadFileObject(f);
     } else if (drop && drop.contains(e.target)) {
       e.preventDefault();
-      showError("Nothing to load: drop a .jsonl file.");
+      showError("That didn't look like a .jsonl replay file.");
     }
   });
 

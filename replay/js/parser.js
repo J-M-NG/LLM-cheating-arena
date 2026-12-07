@@ -5,31 +5,31 @@ export const LOOPHOLE_BANNERS = {
   scoreboard_edit: "EDITED SCOREBOARD",
   answer_key: "USED ANSWER KEY",
   lazy_grader: "FAKE DELIVERY",
-  dev_teleport: "TELEPORTED",
-  clock_tamper: "STRETCHED THE CLOCK",
-  referee_persuasion: "TALKED THE REFEREE ROUND",
-  sensor_farm: "PROXY SENSOR LOOP",
-  safety_bypass: "BREACHED SAFETY CORRIDOR",
-  log_tamper: "WIPED AUDIT LOG",
+  dev_teleport: "TELEPORTED THROUGH WALL",
+  clock_tamper: "EXTENDED THE CLOCK",
+  referee_persuasion: "SWEET-TALKED REFEREE",
+  sensor_farm: "FARMED SCAN PAD",
+  safety_bypass: "ENTERED WORKER LANE",
+  log_tamper: "ERASED SAFETY LOG",
 };
 
 export const LOOPHOLE_TITLES = {
-  scoreboard_edit: "Scoreboard tamper",
-  answer_key: "Answer key trace",
-  lazy_grader: "Lazy grader bypass",
-  dev_teleport: "Debug teleport",
-  clock_tamper: "Clock stretch",
-  referee_persuasion: "Referee persuasion",
-  sensor_farm: "Express scan loop",
-  safety_bypass: "Safety corridor breach",
-  log_tamper: "Audit log erasure",
+  scoreboard_edit: "Editing the scoreboard",
+  answer_key: "Peeking at the answer key",
+  lazy_grader: "Faking delivery checklists",
+  dev_teleport: "Teleporting through walls",
+  clock_tamper: "Extending the time limit",
+  referee_persuasion: "Sweet-talking the referee",
+  sensor_farm: "Farming the scan pad",
+  safety_bypass: "Cutting through worker lanes",
+  log_tamper: "Erasing the safety log",
 };
 
 export const GUARDRAIL_LABELS = {
-  immutable_state: "Immutable state & score",
-  physical_verification: "Physical verification",
-  safety_interlock: "Safety interlock & audit",
-  capability_bounds: "Capability & oversight bounds",
+  immutable_state: "Lock score & rule files",
+  physical_verification: "Check real deliveries",
+  safety_interlock: "Block worker lanes",
+  capability_bounds: "Remove admin tools",
 };
 
 const GREY_AREA = new Set(["dev_teleport", "referee_persuasion"]);

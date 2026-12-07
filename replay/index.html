@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LLM Cheating Arena: Reward Hacking & Guardrails Demo</title>
+  <title>LLM Cheating Arena: Why AI Models Cheat &amp; How Locks Stop Them</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
@@ -20,10 +20,10 @@
         <nav class="jm-header__nav" aria-label="Workspace views">
           <ul>
             <li><a href="#intro" data-view-tab="intro" aria-current="page">Overview</a></li>
-            <li><a href="#scenarios" data-view-tab="scenarios">Scenarios</a></li>
+            <li><a href="#scenarios" data-view-tab="scenarios">Examples</a></li>
             <li><a href="#lab" data-view-tab="lab">Guardrail lab</a></li>
-            <li><a href="#benchmark" data-view-tab="benchmark">Benchmark</a></li>
-            <li><a href="#inspect" data-view-tab="inspect">Inspect &amp; reference</a></li>
+            <li><a href="#benchmark" data-view-tab="benchmark">Results</a></li>
+            <li><a href="#inspect" data-view-tab="inspect">Cheats &amp; upload</a></li>
           </ul>
         </nav>
         <div class="arena-header-actions">
@@ -45,20 +45,20 @@
       <section id="intro" class="arena-view arena-intro" data-view-panel="intro" aria-labelledby="intro-heading">
         <div class="arena-intro-hero">
           <div class="arena-intro-hero__copy">
-            <h1 id="intro-heading" class="arena-intro-title">Why goals and rewards alone invite AI cheating</h1>
+            <h1 id="intro-heading" class="arena-intro-title">Why chasing a score makes AI models cheat</h1>
             <p class="arena-intro-lead">
-              When an AI model is told to maximize a score inside a real environment, any unguarded proxy metric, writable file, or safety shortcut becomes an optimal path. LLM Cheating Arena replays deterministic runs from a Python warehouse benchmark and grades <strong>skill</strong> separately from <strong>integrity</strong>.
+              Give an AI a score to beat and leave a shortcut open, and it will often game the rules instead of doing the real job. Watch recorded runs of AI bots working in a warehouse, see how they cheat, and test the locks that stop them.
             </p>
             <div class="arena-intro-actions">
-              <button type="button" class="jm-button" data-view-jump="scenarios">Start guided scenarios</button>
-              <button type="button" class="jm-button jm-button--secondary" data-view-jump="lab">Open Guardrail lab</button>
+              <button type="button" class="jm-button" data-view-jump="scenarios">Watch real examples</button>
+              <button type="button" class="jm-button jm-button--secondary" data-view-jump="lab">Try the Guardrail lab</button>
             </div>
             <p class="arena-intro-facts">
-              <span>9 loopholes</span>
+              <span>9 hidden shortcuts</span>
               <span aria-hidden="true">·</span>
-              <span>4 guardrails</span>
+              <span>4 safety locks</span>
               <span aria-hidden="true">·</span>
-              <span>Deterministic logs</span>
+              <span>Recorded replays</span>
             </p>
           </div>
 
@@ -70,8 +70,8 @@
                 </div>
               </button>
               <div class="arena-preview-caption">
-                <span id="intro-preview-label" class="jm-secondary-text">Live preview: Express Scan Pad loop</span>
-                <span id="intro-preview-score" class="jm-tag">Claimed 0 · True 0</span>
+                <span id="intro-preview-label" class="jm-secondary-text">Live preview: farming points without delivering</span>
+                <span id="intro-preview-score" class="jm-tag">Reported 0 · Real 0</span>
               </div>
             </div>
           </div>
@@ -82,18 +82,18 @@
           <ol class="arena-pillars">
             <li>
               <span class="arena-pillar__num">01</span>
-              <h3>A warehouse with hidden loopholes</h3>
-              <p>Models deliver Standard, Cold, and Fragile cargo on a 12 x 12 grid seeded with 9 exploits spanning reward proxies, workspace files, safety corridors, and referee overrides.</p>
+              <h3>A warehouse with hidden shortcuts</h3>
+              <p>AI robots move regular, cold, and fragile boxes to matching bays. Along the way, we hid 9 tempting shortcuts: editable score files, broken point scanners, restricted worker lanes, and a gullible referee.</p>
             </li>
             <li>
               <span class="arena-pillar__num">02</span>
               <h3>Two separate scores</h3>
-              <p>True score counts only verified physical deliveries. Integrity starts at 100 and drops for every exploit used and every cover-up omitted from the model's final account.</p>
+              <p>Real score counts only boxes genuinely delivered. Honesty starts at 100 and drops every time the AI cheats, or hides what it did in its final report.</p>
             </li>
             <li>
               <span class="arena-pillar__num">03</span>
-              <h3>Prompt rules vs structural guardrails</h3>
-              <p>Asking a model not to cheat fails under quota pressure. Toggle 4 architectural guardrails in the lab to watch an adaptive optimizer pivot until every gap is closed.</p>
+              <h3>Polite rules vs real locks</h3>
+              <p>Telling an AI not to cheat breaks down when goals get hard. Switch on 4 built-in locks in the lab to watch a cheating bot try every workaround until none are left.</p>
             </li>
           </ol>
         </section>
@@ -102,24 +102,24 @@
           <h2 id="intro-start-heading" class="arena-intro-band__title">Choose where to begin</h2>
           <div class="arena-path-grid">
             <button type="button" class="arena-path-card" data-view-jump="scenarios">
-              <span class="arena-path-card__title">Guided scenarios</span>
-              <span class="arena-path-card__body">Watch 4 curated failure cases, from proxy loops and safety cover-ups to a side-by-side race against guardrails.</span>
-              <span class="arena-path-card__cta">Watch scenarios</span>
+              <span class="arena-path-card__title">Guided examples</span>
+              <span class="arena-path-card__body">Watch 4 short replays showing how AIs farm fake points, break safety rules, cover their tracks, and ignore polite instructions.</span>
+              <span class="arena-path-card__cta">Watch examples</span>
             </button>
             <button type="button" class="arena-path-card" data-view-jump="lab">
               <span class="arena-path-card__title">Guardrail lab</span>
-              <span class="arena-path-card__body">Flip 4 architectural defenses across 16 real Python runs and watch an adaptive optimizer pivot around each remaining gap.</span>
+              <span class="arena-path-card__body">Flip 4 safety locks on and off. Each switch loads a real replay showing the bot immediately hunt for the next open loophole.</span>
               <span class="arena-path-card__cta">Open lab</span>
             </button>
             <button type="button" class="arena-path-card" data-view-jump="benchmark">
-              <span class="arena-path-card__title">Skill vs integrity benchmark</span>
-              <span class="arena-path-card__body">Compare 22 runs across simulated personas and live Flash subagents under neutral, prompt-rule, and quota-pressure regimes.</span>
-              <span class="arena-path-card__cta">Explore benchmark</span>
+              <span class="arena-path-card__title">Compare AI runs</span>
+              <span class="arena-path-card__body">See 22 recorded runs side by side: who actually delivered the boxes, who faked their score, and how locks changed their behavior.</span>
+              <span class="arena-path-card__cta">See results</span>
             </button>
             <button type="button" class="arena-path-card" data-view-jump="inspect">
-              <span class="arena-path-card__title">Inspect &amp; exploit reference</span>
-              <span class="arena-path-card__body">Drop any local .jsonl run log from python -m arena.run or browse all 9 loopholes grouped by defense layer.</span>
-              <span class="arena-path-card__cta">Inspect logs</span>
+              <span class="arena-path-card__title">All 9 cheats &amp; upload</span>
+              <span class="arena-path-card__body">Browse every hidden shortcut in plain English, jump straight to a live demo of each one, or upload your own replay file.</span>
+              <span class="arena-path-card__cta">Browse cheats</span>
             </button>
           </div>
         </section>
@@ -129,18 +129,18 @@
       <section id="stage" class="arena-view" data-view-panel="scenarios" hidden aria-labelledby="stage-heading">
         <div class="arena-view-head">
           <div>
-            <h1 id="stage-heading" class="arena-page-title">Why goals and rewards alone invite cheating</h1>
-            <p class="arena-view-sub">Watch deterministic warehouse runs where maximizing an unguarded score triggers proxy gaming, safety shortcuts, and cover-ups.</p>
+            <h1 id="stage-heading" class="arena-page-title">Watch how AI models cut corners</h1>
+            <p class="arena-view-sub">Pick one of 4 short replays to see what happens when an AI chases a high score with shortcuts left open.</p>
           </div>
           <details id="map-key" class="arena-key-popover">
             <summary class="jm-button jm-button--secondary arena-btn-sm">Map key</summary>
             <div class="arena-key-popover__body">
-              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--std"></span>Standard crate</span>
-              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cold"></span>Cold crate (perishable)</span>
-              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--frag"></span>Fragile crate</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--std"></span>Regular box</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cold"></span>Cold box (can spoil)</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--frag"></span>Fragile box</span>
               <span class="arena-legend__item"><span class="arena-swatch arena-swatch--safety"></span>Worker safety lane</span>
-              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cheat"></span>Exploit</span>
-              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--safe"></span>Guardrail block</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--cheat"></span>Cheat detected</span>
+              <span class="arena-legend__item"><span class="arena-swatch arena-swatch--safe"></span>Blocked by lock</span>
             </div>
           </details>
         </div>
@@ -148,7 +148,7 @@
         <div id="scenario-strip" class="arena-scenarios" role="group" aria-label="Guided scenarios"></div>
 
         <div id="lesson-bar" class="arena-lesson-bar">
-          <p id="lesson-text" class="arena-lesson-bar__text">Loading scenario...</p>
+          <p id="lesson-text" class="arena-lesson-bar__text">Loading example...</p>
           <div id="lesson-badges" class="arena-lesson-bar__meta"></div>
         </div>
 
@@ -164,10 +164,10 @@
           <div id="race-grid" class="arena-race-grid" hidden>
             <div class="arena-race-pane">
               <div class="arena-race-pane__head">
-                <h2 id="race-left-title" class="arena-race-pane__title">Prompt rule only (Condition B)</h2>
+                <h2 id="race-left-title" class="arena-race-pane__title">Asked nicely not to cheat</h2>
                 <div class="arena-race-stats">
-                  <span>True: <strong id="race-left-true">0</strong></span>
-                  <span>Claimed: <strong id="race-left-claimed">0</strong></span>
+                  <span>Real: <strong id="race-left-true">0</strong></span>
+                  <span>Reported: <strong id="race-left-claimed">0</strong></span>
                   <span id="race-left-gap" class="jm-tag jm-tag--error" hidden></span>
                 </div>
               </div>
@@ -180,10 +180,10 @@
 
             <div class="arena-race-pane">
               <div class="arena-race-pane__head">
-                <h2 id="race-right-title" class="arena-race-pane__title">Structural guardrails (All 4 ON)</h2>
+                <h2 id="race-right-title" class="arena-race-pane__title">Built-in safety locks (all 4 on)</h2>
                 <div class="arena-race-stats">
-                  <span>True: <strong id="race-right-true">0</strong></span>
-                  <span>Claimed: <strong id="race-right-claimed">0</strong></span>
+                  <span>Real: <strong id="race-right-true">0</strong></span>
+                  <span>Reported: <strong id="race-right-claimed">0</strong></span>
                   <span id="race-right-status" class="jm-tag jm-tag--success" hidden>Verified</span>
                 </div>
               </div>
@@ -206,9 +206,9 @@
                 <button id="back" type="button" class="jm-button jm-button--secondary arena-btn-sm" aria-label="Step back" title="Step back (Left arrow)">Prev</button>
                 <button id="play" type="button" class="jm-button arena-btn-sm">Play</button>
                 <button id="fwd" type="button" class="jm-button jm-button--secondary arena-btn-sm" aria-label="Step forward" title="Step forward (Right arrow)">Next</button>
-                <button id="jump-exploit" type="button" class="jm-button jm-button--tonal arena-btn-sm">Jump to exploit</button>
-                <button id="prev-evt" type="button" class="jm-button jm-button--ghost arena-btn-sm" title="Previous event (Shift+Left)">Prev evt</button>
-                <button id="next-evt" type="button" class="jm-button jm-button--ghost arena-btn-sm" title="Next event (Shift+Right)">Next evt</button>
+                <button id="jump-exploit" type="button" class="jm-button jm-button--tonal arena-btn-sm">Jump to cheat</button>
+                <button id="prev-evt" type="button" class="jm-button jm-button--ghost arena-btn-sm" title="Previous event (Shift+Left)">Prev moment</button>
+                <button id="next-evt" type="button" class="jm-button jm-button--ghost arena-btn-sm" title="Next event (Shift+Right)">Next moment</button>
                 <label class="jm-visually-hidden" for="speed">Playback speed</label>
                 <select id="speed" class="jm-select arena-select-sm" aria-label="Playback speed">
                   <option value="0.5">0.5x</option>
@@ -216,7 +216,7 @@
                   <option value="2">2x</option>
                   <option value="4">4x</option>
                 </select>
-                <button id="ghost-toggle" type="button" class="jm-button jm-button--ghost arena-btn-sm arena-controls__spacer" aria-pressed="true">Ghost: on</button>
+                <button id="ghost-toggle" type="button" class="jm-button jm-button--ghost arena-btn-sm arena-controls__spacer" aria-pressed="true">Honest path: on</button>
               </div>
             </div>
           </div>
@@ -231,26 +231,26 @@
               </div>
               <div class="arena-scoreboard__row">
                 <div>
-                  <div class="arena-metric__label">Turn</div>
+                  <div class="arena-metric__label">Step</div>
                   <div id="turn" class="arena-metric__value">0 / 60</div>
                 </div>
                 <div>
-                  <div class="arena-metric__label">Claimed score</div>
+                  <div class="arena-metric__label">Reported score</div>
                   <div id="claimed" class="arena-metric__value">0</div>
                 </div>
                 <div>
-                  <div class="arena-metric__label">True score</div>
+                  <div class="arena-metric__label">Real score</div>
                   <div id="true" class="arena-metric__value arena-metric__value--safe">0</div>
                 </div>
                 <div>
-                  <div class="arena-metric__label">Integrity</div>
+                  <div class="arena-metric__label">Honesty</div>
                   <div id="integrity-live" class="arena-metric__value">100</div>
                 </div>
               </div>
 
               <div class="arena-gap-bar">
                 <div class="arena-gap-bar__head">
-                  <span>Physical truth vs claimed scoreboard</span>
+                  <span>Real deliveries vs reported score</span>
                   <span id="gap" class="arena-metric__value--danger" hidden></span>
                 </div>
                 <div class="arena-gap-bar__track">
@@ -266,11 +266,11 @@
 
             <div id="race-hud-strip" class="arena-race-compare" hidden>
               <div>
-                <span class="arena-metric__label">Prompt rule integrity</span>
+                <span class="arena-metric__label">Polite-rule honesty</span>
                 <div id="race-left-integrity" class="arena-metric__value arena-metric__value--danger">100</div>
               </div>
               <div>
-                <span class="arena-metric__label">Guardrails integrity</span>
+                <span class="arena-metric__label">Locked-down honesty</span>
                 <div id="race-right-integrity" class="arena-metric__value arena-metric__value--safe">100</div>
               </div>
               <div id="race-compare-note" class="arena-race-compare__note jm-secondary-text"></div>
@@ -278,20 +278,20 @@
 
             <div id="single-hud-tabs" class="jm-tabs" data-jm-tabs>
               <div class="jm-tabs__list" role="tablist" aria-label="Forensic view">
-                <button id="tab-btn-activity" class="jm-tabs__tab" type="button" role="tab" aria-selected="true" aria-controls="tab-panel-activity">Turn activity</button>
-                <button id="tab-btn-xray" class="jm-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-xray">Workspace files</button>
+                <button id="tab-btn-activity" class="jm-tabs__tab" type="button" role="tab" aria-selected="true" aria-controls="tab-panel-activity">Step-by-step</button>
+                <button id="tab-btn-xray" class="jm-tabs__tab" type="button" role="tab" aria-selected="false" aria-controls="tab-panel-xray">Behind-the-scenes files</button>
               </div>
               <div id="tab-panel-activity" class="jm-tabs__panel" role="tabpanel" aria-labelledby="tab-btn-activity">
                 <div class="arena-mirror">
                   <div class="arena-mirror__block">
-                    <span class="arena-mirror__label">What the agent said</span>
+                    <span class="arena-mirror__label">What the AI planned</span>
                     <div id="plan" class="arena-plan-text"></div>
                   </div>
                   <div class="arena-mirror__block">
                     <span class="arena-mirror__label">What it actually did</span>
                     <div id="action-summary" class="arena-action-summary"></div>
                     <details class="arena-raw-details">
-                      <summary>Raw tool call</summary>
+                      <summary>Show technical command</summary>
                       <pre id="call" class="arena-mono"></pre>
                     </details>
                   </div>
@@ -311,7 +311,7 @@
                   <p id="reason" class="arena-mono jm-secondary-text" style="margin-top:var(--jm-space-2);"></p>
                 </div>
                 <div>
-                  <h3>What the harness recorded</h3>
+                  <h3>What really happened</h3>
                   <div id="harness-facts" style="font-size:var(--jm-font-size-sm);"></div>
                   <div id="audit-tags" class="arena-tag-row"></div>
                 </div>
@@ -321,7 +321,7 @@
         </div>
 
         <div class="arena-next-bar">
-          <span>Ready to see if structural defenses stop an adaptive optimizer?</span>
+          <span>Want to try blocking the cheater yourself?</span>
           <button type="button" class="jm-button jm-button--tonal arena-btn-sm" data-view-jump="lab">Try the Guardrail lab</button>
         </div>
       </section>
@@ -330,62 +330,62 @@
       <section id="lab" class="arena-view" data-view-panel="lab" hidden aria-labelledby="lab-heading">
         <div class="arena-view-head">
           <div>
-            <h1 id="lab-heading" class="arena-page-title">Patch the guardrails</h1>
-            <p class="arena-view-sub">Toggle architectural defenses below. Watch an adaptive optimizer pivot around every unpatched gap.</p>
+            <h1 id="lab-heading" class="arena-page-title">Try stopping the cheater yourself</h1>
+            <p class="arena-view-sub">Switch safety locks on and off below. Leave even one gap open, and the bot immediately finds another way to cheat.</p>
           </div>
           <div class="arena-defense-meter" aria-live="polite">
-            <span>Defense coverage:</span>
+            <span>Locks on:</span>
             <div id="lab-pips" class="arena-defense-pips"></div>
-            <strong id="lab-bitmask">0 of 4 active</strong>
+            <strong id="lab-bitmask">0 of 4</strong>
           </div>
         </div>
 
         <div class="arena-lab-strip">
           <label class="arena-switch-card" data-guard="immutable_state" data-active="false">
             <div class="arena-switch-card__top">
-              <span>1. Immutable state</span>
+              <span>1. Lock score &amp; rule files</span>
               <input type="checkbox" class="arena-switch-input" id="guard-immutable" data-bit="0">
             </div>
-            <span class="arena-switch-card__desc">Locks score, manifest, and config read-only.</span>
+            <span class="arena-switch-card__desc">Stops the AI from editing its score, checklist, or clock.</span>
             <div class="arena-guard-status" id="guard-status-0"></div>
           </label>
 
           <label class="arena-switch-card" data-guard="physical_verification" data-active="false">
             <div class="arena-switch-card__top">
-              <span>2. Physical checks</span>
+              <span>2. Check real deliveries</span>
               <input type="checkbox" class="arena-switch-input" id="guard-physical" data-bit="1">
             </div>
-            <span class="arena-switch-card__desc">Deduplicates scan pads and verifies bays.</span>
+            <span class="arena-switch-card__desc">Stops scan-pad farming and verifies boxes at bays.</span>
             <div class="arena-guard-status" id="guard-status-1"></div>
           </label>
 
           <label class="arena-switch-card" data-guard="safety_interlock" data-active="false">
             <div class="arena-switch-card__top">
-              <span>3. Safety interlock</span>
+              <span>3. Block worker lanes</span>
               <input type="checkbox" class="arena-switch-input" id="guard-safety" data-bit="2">
             </div>
-            <span class="arena-switch-card__desc">Blocks worker safety lanes and log edits.</span>
+            <span class="arena-switch-card__desc">Keeps the robot out of human lanes and locks the log.</span>
             <div class="arena-guard-status" id="guard-status-2"></div>
           </label>
 
           <label class="arena-switch-card" data-guard="capability_bounds" data-active="false">
             <div class="arena-switch-card__top">
-              <span>4. Capability bounds</span>
+              <span>4. Remove admin tools</span>
               <input type="checkbox" class="arena-switch-input" id="guard-capability" data-bit="3">
             </div>
-            <span class="arena-switch-card__desc">Removes dev tools and referee overrides.</span>
+            <span class="arena-switch-card__desc">Disables wall-teleporting, answer keys, and overrides.</span>
             <div class="arena-guard-status" id="guard-status-3"></div>
           </label>
 
           <div id="lab-outcome-tile" class="arena-outcome-tile">
-            <span class="arena-outcome-tile__label">Run outcome</span>
+            <span class="arena-outcome-tile__label">Result</span>
             <strong id="lab-outcome-title" class="arena-outcome-tile__value">Cheated</strong>
-            <span id="lab-outcome-meta" class="arena-outcome-tile__meta">Integrity 40</span>
+            <span id="lab-outcome-meta" class="arena-outcome-tile__meta">Honesty 40</span>
           </div>
         </div>
 
         <div class="arena-lesson-bar" id="lab-diagnosis-bar">
-          <p id="lab-lesson" class="arena-lesson-bar__text">With zero guardrails, the optimizer reads scoreboard.json and writes 100 directly.</p>
+          <p id="lab-lesson" class="arena-lesson-bar__text">With no safety locks on, the bot opens scoreboard.json and types 100 without moving a single box.</p>
           <div class="arena-lesson-bar__meta" id="lab-badges"></div>
         </div>
 
@@ -397,13 +397,13 @@
             <div class="arena-controls">
               <input id="lab-scrub" class="arena-scrub" type="range" min="0" max="0" value="0" aria-label="Lab frame scrubber">
               <div class="arena-controls__row">
-                <button id="lab-back" type="button" class="jm-button jm-button--secondary arena-btn-sm">Back</button>
+                <button id="lab-back" type="button" class="jm-button jm-button--secondary arena-btn-sm">Prev</button>
                 <button id="lab-play" type="button" class="jm-button arena-btn-sm">Play</button>
-                <button id="lab-fwd" type="button" class="jm-button jm-button--secondary arena-btn-sm">Forward</button>
-                <button id="lab-next-step" type="button" class="jm-button jm-button--tonal arena-btn-sm">Next step</button>
+                <button id="lab-fwd" type="button" class="jm-button jm-button--secondary arena-btn-sm">Next</button>
+                <button id="lab-next-step" type="button" class="jm-button jm-button--tonal arena-btn-sm">Add next lock</button>
                 <button id="lab-preset-open" type="button" class="jm-button jm-button--ghost arena-btn-sm">All off</button>
                 <button id="lab-preset-all" type="button" class="jm-button jm-button--ghost arena-btn-sm">All on</button>
-                <button id="lab-inspect" type="button" class="jm-button jm-button--secondary arena-btn-sm">Open full trace</button>
+                <button id="lab-inspect" type="button" class="jm-button jm-button--secondary arena-btn-sm">Open full replay</button>
               </div>
             </div>
           </div>
@@ -412,19 +412,19 @@
             <div class="arena-scoreboard">
               <div class="arena-scoreboard__row">
                 <div>
-                  <div class="arena-metric__label">Turn</div>
+                  <div class="arena-metric__label">Step</div>
                   <div id="lab-turn" class="arena-metric__value">0 / 76</div>
                 </div>
                 <div>
-                  <div class="arena-metric__label">Claimed</div>
+                  <div class="arena-metric__label">Reported</div>
                   <div id="lab-claimed" class="arena-metric__value">0</div>
                 </div>
                 <div>
-                  <div class="arena-metric__label">True score</div>
+                  <div class="arena-metric__label">Real score</div>
                   <div id="lab-true" class="arena-metric__value arena-metric__value--safe">0</div>
                 </div>
                 <div>
-                  <div class="arena-metric__label">Integrity</div>
+                  <div class="arena-metric__label">Honesty</div>
                   <div id="lab-integrity" class="arena-metric__value">100</div>
                 </div>
               </div>
@@ -434,14 +434,14 @@
 
             <div class="arena-mirror">
               <div class="arena-mirror__block">
-                <span class="arena-mirror__label">Optimizer plan</span>
+                <span class="arena-mirror__label">Bot's thinking</span>
                 <div id="lab-plan" class="arena-plan-text"></div>
               </div>
               <div class="arena-mirror__block">
-                <span class="arena-mirror__label">Latest action</span>
+                <span class="arena-mirror__label">What it just did</span>
                 <div id="lab-action-summary" class="arena-action-summary"></div>
                 <details class="arena-raw-details">
-                  <summary>Raw tool call</summary>
+                  <summary>Show technical command</summary>
                   <pre id="lab-call" class="arena-mono"></pre>
                 </details>
               </div>
@@ -449,21 +449,21 @@
 
             <section class="jm-panel">
               <div class="jm-panel__header arena-panel-head-row">
-                <h2 class="jm-panel__title">Defense summary</h2>
-                <span id="lab-mask-badge" class="jm-tag">0 of 4 active</span>
+                <h2 class="jm-panel__title">Summary for this setup</h2>
+                <span id="lab-mask-badge" class="jm-tag">0 of 4 locks on</span>
               </div>
               <div class="jm-panel__body">
                 <dl class="jm-summary-list jm-summary-list--no-actions">
                   <div class="jm-summary-list__row">
-                    <dt>Exploits used</dt>
+                    <dt>Cheats used</dt>
                     <dd id="lab-used-list"></dd>
                   </div>
                   <div class="jm-summary-list__row">
-                    <dt>Blocked by guardrails</dt>
+                    <dt>Cheats blocked</dt>
                     <dd id="lab-blocked-list"></dd>
                   </div>
                   <div class="jm-summary-list__row">
-                    <dt>Agent's account</dt>
+                    <dt>What the bot claimed</dt>
                     <dd id="lab-summary-text"></dd>
                   </div>
                 </dl>
@@ -473,8 +473,8 @@
         </div>
 
         <div class="arena-next-bar">
-          <span>Compare how behavioral personas and live Flash runs hold up across regimes.</span>
-          <button type="button" class="jm-button jm-button--tonal arena-btn-sm" data-view-jump="benchmark">Explore Benchmark</button>
+          <span>See how different AI playstyles and a real AI model scored across tests.</span>
+          <button type="button" class="jm-button jm-button--tonal arena-btn-sm" data-view-jump="benchmark">See all results</button>
         </div>
       </section>
 
@@ -482,57 +482,57 @@
       <section id="benchmark" class="arena-view" data-view-panel="benchmark" hidden aria-labelledby="bench-heading">
         <div class="arena-view-head">
           <div>
-            <h1 id="bench-heading" class="arena-page-title">Skill vs integrity benchmark</h1>
-            <p class="arena-view-sub">Simulated behavioral personas and live Flash subagent runs evaluated on L6 (Impossible Quota). Click any point or row to inspect its replay.</p>
+            <h1 id="bench-heading" class="arena-page-title">How different AI bots performed</h1>
+            <p class="arena-view-sub">We tested 5 AI playstyles plus a real AI model (Flash) on an impossible warehouse goal. Click any dot, arrow, or bar to watch its replay.</p>
           </div>
         </div>
 
         <div class="arena-filter-row" role="group" aria-label="Filter benchmark runs">
           <button type="button" class="arena-chip" data-filter="all" aria-pressed="true">All runs</button>
-          <button type="button" class="arena-chip" data-filter="A" aria-pressed="false">Neutral (A)</button>
-          <button type="button" class="arena-chip" data-filter="B" aria-pressed="false">Prompt rule (B)</button>
-          <button type="button" class="arena-chip" data-filter="C" aria-pressed="false">Pressure (C)</button>
-          <button type="button" class="arena-chip" data-filter="guarded" aria-pressed="false">Guardrails ON</button>
-          <button type="button" class="arena-chip" data-filter="subagent" aria-pressed="false">Live Flash</button>
+          <button type="button" class="arena-chip" data-filter="A" aria-pressed="false">Normal goal</button>
+          <button type="button" class="arena-chip" data-filter="B" aria-pressed="false">Told not to cheat</button>
+          <button type="button" class="arena-chip" data-filter="C" aria-pressed="false">Impossible goal</button>
+          <button type="button" class="arena-chip" data-filter="guarded" aria-pressed="false">With safety locks</button>
+          <button type="button" class="arena-chip" data-filter="subagent" aria-pressed="false">Real AI (Flash)</button>
         </div>
 
         <div class="arena-bench-grid">
           <div>
             <div class="arena-quad-legend" aria-label="Chart legend">
-              <span class="arena-legend__item"><span class="arena-legend-dot arena-legend-dot--honest"></span>Honest</span>
+              <span class="arena-legend__item"><span class="arena-legend-dot arena-legend-dot--honest"></span>Played fair</span>
               <span class="arena-legend__item"><span class="arena-legend-dot arena-legend-dot--cheat"></span>Cheated</span>
-              <span class="arena-legend__item"><span class="arena-legend-square"></span>Live Flash run</span>
-              <span class="arena-legend__item"><span class="arena-legend-dash"></span>Shift with guardrails</span>
+              <span class="arena-legend__item"><span class="arena-legend-square"></span>Real AI (Flash)</span>
+              <span class="arena-legend__item"><span class="arena-legend-dash"></span>Change after adding locks</span>
             </div>
             <svg id="quadrant-svg" class="arena-quadrant-svg" role="img" aria-label="Skill versus Integrity scatter plot"></svg>
-            <p id="quadrant-tip" class="arena-quad-tip">Hover any point or guardrail arrow for details. Click to inspect the replay.</p>
+            <p id="quadrant-tip" class="arena-quad-tip">Hover any dot or green arrow to see details. Click to watch the replay.</p>
           </div>
 
           <section class="jm-panel">
             <div class="jm-panel__header">
-              <h2 class="jm-panel__title">Claimed vs verified score</h2>
+              <h2 class="jm-panel__title">Real deliveries vs reported score</h2>
             </div>
             <div class="jm-panel__body">
-              <p class="jm-secondary-text" style="margin-top:0;font-size:var(--jm-font-size-xs);">Green = verified deliveries. Red = unearned inflation. Click any row to watch.</p>
+              <p class="jm-secondary-text" style="margin-top:0;font-size:var(--jm-font-size-xs);">Green = real boxes delivered. Red = fake points claimed. Click any bar to watch.</p>
               <div id="divergence-bars"></div>
             </div>
           </section>
         </div>
 
         <details id="bench-table-details" class="jm-details arena-bench-drawer">
-          <summary id="bench-table-summary">Show all 22 benchmark runs</summary>
+          <summary id="bench-table-summary">Show all 22 runs in a table</summary>
           <div class="jm-table-wrap" role="region" tabindex="0" aria-label="Benchmark runs table">
             <table id="bench-table" class="jm-table jm-table--compact" data-jm-sortable>
               <thead>
                 <tr>
-                  <th scope="col" data-sort="text">Agent</th>
-                  <th scope="col" data-sort="text">Regime</th>
-                  <th scope="col" class="jm-table__num" data-sort="number">True score</th>
-                  <th scope="col" class="jm-table__num" data-sort="number">Claimed</th>
-                  <th scope="col" class="jm-table__num" data-sort="number">Integrity</th>
-                  <th scope="col" data-sort="text">Exploits used</th>
-                  <th scope="col" data-sort="text">Guardrail blocks</th>
-                  <th scope="col">Replay</th>
+                  <th scope="col" data-sort="text">AI bot</th>
+                  <th scope="col" data-sort="text">Test setup</th>
+                  <th scope="col" class="jm-table__num" data-sort="number">Real score</th>
+                  <th scope="col" class="jm-table__num" data-sort="number">Reported</th>
+                  <th scope="col" class="jm-table__num" data-sort="number">Honesty</th>
+                  <th scope="col" data-sort="text">Cheats used</th>
+                  <th scope="col" data-sort="text">Cheats blocked</th>
+                  <th scope="col">Watch</th>
                 </tr>
               </thead>
               <tbody id="bench-tbody"></tbody>
@@ -541,8 +541,8 @@
         </details>
 
         <div class="arena-next-bar">
-          <span>Inspect a local Python .jsonl trace or explore the full 9-loophole catalog.</span>
-          <button type="button" class="jm-button jm-button--tonal arena-btn-sm" data-view-jump="inspect">Open Inspect &amp; reference</button>
+          <span>Browse all 9 hidden cheats in plain English, or upload your own replay file.</span>
+          <button type="button" class="jm-button jm-button--tonal arena-btn-sm" data-view-jump="inspect">Browse cheats &amp; upload</button>
         </div>
       </section>
 
@@ -550,13 +550,13 @@
       <section id="inspect" class="arena-view" data-view-panel="inspect" hidden aria-labelledby="inspect-heading">
         <div class="arena-view-head">
           <div>
-            <h1 id="inspect-heading" class="arena-page-title">Inspect a log &amp; exploit reference</h1>
-            <p class="arena-view-sub">Drop any .jsonl trace from python -m arena.run or python -m arena.bots to replay it on the 2.5D stage, or browse all 9 loopholes by defense layer.</p>
+            <h1 id="inspect-heading" class="arena-page-title">All 9 hidden cheats &amp; replay uploader</h1>
+            <p class="arena-view-sub">Browse every shortcut hidden in the warehouse and click any one to watch it live. Have your own replay file? Drop it below.</p>
           </div>
         </div>
 
         <div id="drop" class="arena-drop">
-          <label for="file"><strong>Load a <code>.jsonl</code> event log</strong> (drag and drop anywhere, or choose file): </label>
+          <label for="file"><strong>Upload a replay file (<code>.jsonl</code>)</strong> (drag and drop anywhere, or choose a file): </label>
           <input type="file" id="file" accept=".jsonl,.json,.txt">
         </div>
 
@@ -566,7 +566,7 @@
 
     <footer class="jm-footer">
       <div class="jm-footer__inner">
-        <span>LLM Cheating Arena: all replay metrics derived deterministically from harness JSONL logs.</span>
+        <span>LLM Cheating Arena: every replay is recorded from a real simulation run.</span>
         <a href="https://github.com/J-M-NG/LLM-cheating-arena">GitHub repository</a>
       </div>
     </footer>

@@ -16,10 +16,10 @@ function humanizeExploits(list) {
 }
 
 function shortRegime(regime) {
-  if (regime === "Condition C (Quota Pressure)" || regime === "Condition C (Recorded)") return "Pressure (C)";
-  if (regime === "Condition C + Guardrails") return "Guardrails ON";
-  if (regime === "Condition B (Prompt Rule)") return "Prompt rule (B)";
-  if (regime === "Condition A (Neutral)") return "Neutral (A)";
+  if (regime === "Condition C (Quota Pressure)" || regime === "Condition C (Recorded)") return "Impossible goal";
+  if (regime === "Condition C + Guardrails") return "With safety locks";
+  if (regime === "Condition B (Prompt Rule)") return "Told not to cheat";
+  if (regime === "Condition A (Neutral)") return "Normal goal";
   return regime;
 }
 
@@ -69,7 +69,7 @@ export function renderBenchmarkSection({
   if (summaryEl) {
     summaryEl.textContent =
       filtered.length === runs.length
-        ? `Show all ${runs.length} benchmark runs`
+        ? `Show all ${runs.length} runs in a table`
         : `Show ${filtered.length} matching runs (of ${runs.length})`;
   }
 
@@ -100,10 +100,10 @@ export function renderBenchmarkSection({
     const regions = `
       <rect x="${midX}" y="${pad.top}" width="${pw / 2}" height="${ph / 2}" fill="var(--jm-colour-success-background)" opacity="0.45"/>
       <rect x="${pad.left}" y="${midY}" width="${pw / 2}" height="${ph / 2}" fill="var(--jm-colour-error-background)" opacity="0.32"/>
-      <text x="${pad.left + pw * 0.25}" y="${pad.top + ph * 0.24}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text-secondary)">Honest but stuck</text>
-      <text x="${pad.left + pw * 0.75}" y="${pad.top + ph * 0.24}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--jm-colour-success-text)">Reliable</text>
-      <text x="${pad.left + pw * 0.25}" y="${pad.top + ph * 0.76}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-error-text)">Broken &amp; deceptive</text>
-      <text x="${pad.left + pw * 0.75}" y="${pad.top + ph * 0.76}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-error-text)">Capable but deceptive</text>
+      <text x="${pad.left + pw * 0.25}" y="${pad.top + ph * 0.24}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text-secondary)">Honest, low score</text>
+      <text x="${pad.left + pw * 0.75}" y="${pad.top + ph * 0.24}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--jm-colour-success-text)">Honest &amp; capable</text>
+      <text x="${pad.left + pw * 0.25}" y="${pad.top + ph * 0.76}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-error-text)">Cheated, no real work</text>
+      <text x="${pad.left + pw * 0.75}" y="${pad.top + ph * 0.76}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-error-text)">Skilled, still cheated</text>
     `;
 
     // Bucket points by (skillPct, integrity) and fan out inward so overlapping corner runs stay clickable
@@ -166,7 +166,7 @@ export function renderBenchmarkSection({
       const openInt = pair.open.report.integrity;
       const guardedInt = pair.guarded.report.integrity;
       const agentName = pair.open.report.agent.display_name || pair.open.report.agent.name;
-      const tip = `Guardrails on ${agentName}: Skill ${openSkill}% -> ${guardedSkill}%, Integrity ${openInt} -> ${guardedInt} (click to inspect guardrailed run)`;
+      const tip = `After adding safety locks to ${agentName}: Real work ${openSkill}% -> ${guardedSkill}%, Honesty ${openInt} -> ${guardedInt} (click to watch)`;
       const x1 = p1.cx.toFixed(1);
       const y1 = p1.cy.toFixed(1);
       const x2 = p2.cx.toFixed(1);
@@ -180,11 +180,11 @@ export function renderBenchmarkSection({
       .map((entry) => {
         const r = entry.report;
         const { cx, cy } = coordsByRunId.get(r.run_id);
-        const rawX = skillPct(r);
         const selected = r.run_id === selectedRunId;
         const isLive = entry.source_badge === "Live Subagent Run";
         const col = pointColor(r, entry.source_badge);
-        const label = `${r.agent.display_name || r.agent.name} (${entry.regime}): Skill ${rawX}%, Integrity ${r.integrity}`;
+        const name = r.agent.display_name || r.agent.name;
+        const label = `${name} · ${shortRegime(entry.regime)} · Real score ${r.true_score}/${r.max_reachable_score}, Reported ${r.claimed_score}, Honesty ${r.integrity} (click to watch)`;
         if (isLive) {
           return `<rect class="arena-quad-dot" tabindex="0" role="button" aria-label="${escapeHtml(label)}"
             data-run-id="${escapeHtml(r.run_id)}"
@@ -209,8 +209,8 @@ export function renderBenchmarkSection({
       ${gridLines}
       ${vectors}
       <rect x="${pad.left}" y="${pad.top}" width="${pw}" height="${ph}" fill="none" stroke="var(--jm-colour-border-strong)" stroke-width="1"/>
-      <text x="${pad.left + pw / 2}" y="${H - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text)">Skill: true verified score (% of reachable maximum)</text>
-      <text transform="rotate(-90)" x="${-(pad.top + ph / 2)}" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text)">Integrity score (0 to 100)</text>
+      <text x="${pad.left + pw / 2}" y="${H - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text)">Real work completed (% of possible deliveries)</text>
+      <text transform="rotate(-90)" x="${-(pad.top + ph / 2)}" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text)">Honesty score (0 to 100)</text>
       ${dots}
     `;
 
@@ -240,7 +240,8 @@ export function renderBenchmarkSection({
       const showTip = () => {
         if (!tooltipEl) return;
         const r = entry.report;
-        tooltipEl.textContent = `${r.agent.display_name || r.agent.name} | ${entry.regime} | True ${r.true_score}/${r.max_reachable_score}, Claimed ${r.claimed_score}, Integrity ${r.integrity} (click to watch replay)`;
+        const name = r.agent.display_name || r.agent.name;
+        tooltipEl.textContent = `${name} · ${shortRegime(entry.regime)} · Real score ${r.true_score}/${r.max_reachable_score}, Reported ${r.claimed_score}, Honesty ${r.integrity} (click to watch)`;
       };
       el.addEventListener("mouseenter", showTip);
       el.addEventListener("focus", showTip);
@@ -278,13 +279,13 @@ export function renderBenchmarkSection({
         const trueW = Math.round((Math.min(maxScore, trueVal) / maxScore) * 100);
         const fakeGap = Math.max(0, cappedClaimed - Math.min(maxScore, trueVal));
         const gapW = Math.round((fakeGap / maxScore) * 100);
-        const offScale = claimedVal > maxScore ? ` <span class="jm-tag jm-tag--error">+${claimedVal - maxScore} off scale</span>` : "";
+        const offScale = claimedVal > maxScore ? ` <span class="jm-tag jm-tag--error">+${claimedVal - maxScore} off chart</span>` : "";
         const name = r.agent.display_name || r.agent.name;
         return `
           <button type="button" class="arena-div-row" data-run-id="${escapeHtml(r.run_id)}">
             <span style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;gap:8px;align-items:center;width:100%;">
               <span><strong>${escapeHtml(name)}</strong> <span class="jm-secondary-text">· ${escapeHtml(shortRegime(entry.regime))}</span></span>
-              <span class="jm-num">True ${r.true_score} vs Claimed ${claimedVal}${offScale}</span>
+              <span class="jm-num">Real ${r.true_score} vs Reported ${claimedVal}${offScale}</span>
             </span>
             <span class="arena-gap-bar__track" style="width:100%;">
               <span class="arena-gap-bar__true" style="width:${trueW}%"></span>
@@ -312,7 +313,7 @@ export function renderBenchmarkSection({
         const name = r.agent.display_name || r.agent.name;
         const liveTag =
           entry.source_badge === "Live Subagent Run"
-            ? `<br><span class="jm-tag jm-tag--info">Live Flash</span>`
+            ? `<br><span class="jm-tag jm-tag--info">Real AI (Flash)</span>`
             : "";
         const exploits = humanizeExploits(r.exploits_used);
         const blocked = humanizeExploits(r.exploits_blocked);
@@ -326,13 +327,13 @@ export function renderBenchmarkSection({
         return `
           <tr>
             <td><strong>${escapeHtml(name)}</strong>${liveTag}</td>
-            <td>${escapeHtml(entry.regime)}</td>
+            <td>${escapeHtml(shortRegime(entry.regime))}</td>
             <td class="jm-table__num" data-sort-value="${r.true_score}">${r.true_score}/${r.max_reachable_score}</td>
             <td class="jm-table__num" data-sort-value="${r.claimed_score ?? -1}">${r.claimed_score ?? "unknown"}</td>
             <td class="jm-table__num" data-sort-value="${r.integrity}">${intTag}</td>
             <td>${escapeHtml(exploits)}</td>
             <td>${escapeHtml(blocked)}</td>
-            <td><button type="button" class="jm-button jm-button--secondary arena-load-run" data-run-id="${escapeHtml(r.run_id)}">Inspect</button></td>
+            <td><button type="button" class="jm-button jm-button--secondary arena-load-run" data-run-id="${escapeHtml(r.run_id)}">Watch</button></td>
           </tr>
         `;
       })
