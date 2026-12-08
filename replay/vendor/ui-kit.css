@@ -1,5 +1,5 @@
 /*!
- * ui-kit 1.1.0 (tokens, components, dashboard patterns)
+ * ui-kit 1.2.0 (tokens, components, dashboard patterns)
  * https://github.com/J-M-NG/ui-kit
  * MIT licence. See LICENSE.
  *
@@ -125,14 +125,13 @@
     --jm-measure: 70ch;
     --jm-toc-offset: 3.75rem; /* height of the sticky frosted header */
 
-    /* Corner radius (crisp, restrained scale).
+    /* Corner radius (crisp, restrained scale; zero pill bubbles on UI chrome).
        Shape rules:
-         xs (4px)  inline code, kbd, tab focus
-         sm (6px)  inputs, status banners, compact controls
-         md (8px)  buttons, nav items
-         lg (12px) cards, panels, stages
+         xs (4px)  inline code, kbd, flat status tags, tab focus
+         sm (6px)  inputs, compact controls
+         md (8px)  buttons, banners
+         lg (12px) primary stage panels and cards (use sparingly)
          xl (16px) dialogs
-         pill      status tags only (data bars are the single non-interactive exception)
        --jm-radius-scale is a project hook: 0 gives square corners. */
     --jm-radius-scale: 1;
     --jm-radius-xs: calc(4px * var(--jm-radius-scale));
@@ -685,6 +684,78 @@
     -webkit-backdrop-filter: blur(var(--jm-blur-overlay)) saturate(140%);
   }
 
+  /* Ruled list: separates items with 1px hairlines instead of a grid of cards. */
+  .jm-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: var(--jm-border-width) solid var(--jm-hairline);
+  }
+
+  .jm-list > li {
+    display: grid;
+    grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+    gap: var(--jm-space-1) var(--jm-space-5);
+    align-items: baseline;
+    padding: var(--jm-space-3) 0;
+    border-bottom: var(--jm-border-width) solid var(--jm-hairline);
+  }
+
+  .jm-list > li > p {
+    margin: 0;
+    color: var(--jm-colour-text-secondary);
+    font-size: var(--jm-font-size-sm);
+  }
+
+  @media (max-width: 40em) {
+    .jm-list > li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Inline metadata strip: plain text separated by middle dots (never pills). */
+  .jm-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--jm-space-1) var(--jm-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--jm-colour-text-secondary);
+    font-size: var(--jm-font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .jm-meta > li + li::before {
+    content: "·";
+    margin-right: var(--jm-space-2);
+    color: var(--jm-hairline-strong);
+  }
+
+  /* Open two-column split: whitespace + optional vertical hairline instead of side-by-side cards. */
+  .jm-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--jm-space-6);
+    align-items: start;
+  }
+
+  .jm-split > * {
+    min-width: 0;
+  }
+
+  @media (min-width: 48em) {
+    .jm-split {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .jm-split--divided > :nth-child(even) {
+      padding-left: var(--jm-space-6);
+      border-left: var(--jm-border-width) solid var(--jm-hairline);
+    }
+  }
+
   /* ---- Header and footer ---- */
   .jm-header {
     position: sticky;
@@ -1149,14 +1220,13 @@
     }
   }
 
-  /* ---- Status tag (always a word, never colour alone) ---- */
+  /* ---- Status tag (crisp 4px flat label; always a word, never a 999px pill) ---- */
   .jm-tag {
     display: inline-flex;
     align-items: center;
-    padding: 0.15rem 0.625rem;
-    border-radius: var(--jm-radius-pill);
-    background: var(--jm-colour-surface-sunken);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 26%, transparent);
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--jm-radius-xs);
+    background: var(--jm-tonal-fill);
     color: var(--jm-colour-text);
     font-size: var(--jm-font-size-sm);
     font-weight: var(--jm-font-weight-medium);
@@ -1169,6 +1239,36 @@
   .jm-tag--warning { background: var(--jm-colour-warning-background); color: var(--jm-colour-warning-text); }
   .jm-tag--error { background: var(--jm-colour-error-background); color: var(--jm-colour-error-text); }
   .jm-tag--info { background: var(--jm-colour-info-background); color: var(--jm-colour-info-text); }
+
+  /* ---- Boxless inline status (for dense tables and trails without background boxes) ---- */
+  .jm-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--jm-colour-text-secondary);
+    font-size: var(--jm-font-size-sm);
+    font-weight: var(--jm-font-weight-medium);
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  .jm-status::before {
+    content: "";
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 1px;
+    background: var(--jm-colour-border-strong);
+  }
+
+  .jm-status--success { color: var(--jm-colour-success-text); }
+  .jm-status--success::before { background: var(--jm-colour-success); }
+  .jm-status--warning { color: var(--jm-colour-warning-text); }
+  .jm-status--warning::before { background: var(--jm-colour-warning); }
+  .jm-status--error { color: var(--jm-colour-error-text); }
+  .jm-status--error::before { background: var(--jm-colour-error); }
+  .jm-status--info { color: var(--jm-colour-info-text); }
+  .jm-status--info::before { background: var(--jm-colour-info); }
 
   /* ---- Notification banner (event-only: show when state changes, not for nominal idle) ---- */
   .jm-banner {
@@ -1792,8 +1892,8 @@
     display: block;
     height: 0.75rem;
     overflow: hidden;
-    background: var(--jm-colour-surface-sunken);
-    border-radius: var(--jm-radius-pill);
+    background: var(--jm-tonal-fill);
+    border-radius: calc(2px * var(--jm-radius-scale));
   }
 
   .jm-bars__fill {
@@ -1801,7 +1901,7 @@
     width: var(--jm-bar, 0%);
     height: 100%;
     background: var(--jm-series, var(--jm-colour-chart-1));
-    border-radius: var(--jm-radius-pill);
+    border-radius: calc(2px * var(--jm-radius-scale));
   }
 
   .jm-bars > li:nth-child(1) { --jm-series: var(--jm-colour-chart-1); }

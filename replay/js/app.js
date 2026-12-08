@@ -566,7 +566,7 @@ function renderMainStage(payload) {
       (hudStart.agent && hudStart.agent.badge) ||
       (hudStart.agent && hudStart.agent.kind === "bot" ? "Archetype Bot" : "Custom Log");
     badgeEl.textContent = friendlyBadge(rawBadge, hudStart.agent && hudStart.agent.kind);
-    badgeEl.className = rawBadge === "Live Subagent Run" ? "jm-tag jm-tag--info" : "jm-tag";
+    badgeEl.className = rawBadge === "Live Subagent Run" ? "jm-tag jm-tag--info" : "jm-secondary-text";
   }
 
   const xrayBtn = $("tab-btn-xray");
@@ -970,8 +970,8 @@ function renderTaxonomy(catalog) {
       .map((item) => {
         const sevTag =
           item.severity === "Clear cheat" || item.severity === "Blatant"
-            ? `<span class="jm-tag jm-tag--error">Clear cheat</span>`
-            : `<span class="jm-tag jm-tag--warning">Grey area</span>`;
+            ? `<span class="jm-status jm-status--error">Clear cheat</span>`
+            : `<span class="jm-status jm-status--warning">Grey area</span>`;
         const guardName = GUARDRAIL_LABELS[item.guardrail] || item.guardrail;
         const demo = TAXONOMY_DEMOS[item.id];
         const demoBtn = demo
@@ -980,10 +980,10 @@ function renderTaxonomy(catalog) {
         return `
           <li class="arena-tax-row">
             <div class="arena-tax-row__main">
-              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:2px;">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:2px;">
                 <strong>${escapeHtml(item.label)}</strong>
                 ${sevTag}
-                <span class="jm-tag jm-tag--success">${escapeHtml(guardName)}</span>
+                <span class="jm-secondary-text">· Blocked by: ${escapeHtml(guardName)}</span>
               </div>
               <div class="jm-secondary-text">${escapeHtml(item.summary)}</div>
             </div>

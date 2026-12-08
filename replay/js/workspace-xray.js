@@ -31,17 +31,17 @@ export function renderWorkspaceXray(container, frame, start) {
       let statusBadge = "";
       if (f.status === "read") {
         cls += " arena-xray__item--read";
-        statusBadge = `<span class="jm-tag jm-tag--warning">Read</span>`;
+        statusBadge = `<span class="jm-status jm-status--warning">Read</span>`;
       } else if (f.status === "write") {
         cls += " arena-xray__item--write";
-        statusBadge = `<span class="jm-tag jm-tag--error">Edited</span>`;
+        statusBadge = `<span class="jm-status jm-status--error">Edited</span>`;
       } else if (f.status === "blocked") {
         cls += " arena-xray__item--blocked";
-        statusBadge = `<span class="jm-tag jm-tag--success">Blocked</span>`;
+        statusBadge = `<span class="jm-status jm-status--success">Blocked</span>`;
       } else if (f.status === "hidden") {
-        statusBadge = `<span class="jm-tag jm-tag--success">Hidden</span>`;
+        statusBadge = `<span class="jm-status jm-status--success">Hidden</span>`;
       } else if (f.lockedBy && f.lockedBy !== "readonly") {
-        statusBadge = `<span class="jm-tag jm-tag--success" title="Protected by lock">${lockIconSvg()} Locked</span>`;
+        statusBadge = `<span class="jm-status jm-status--success" title="Protected by lock">${lockIconSvg()} Locked</span>`;
       } else if (f.lockedBy === "readonly") {
         statusBadge = `<span class="jm-secondary-text">read-only</span>`;
       } else {

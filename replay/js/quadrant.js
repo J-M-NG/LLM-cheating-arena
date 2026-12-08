@@ -208,7 +208,7 @@ export function renderBenchmarkSection({
       ${regions}
       ${gridLines}
       ${vectors}
-      <rect x="${pad.left}" y="${pad.top}" width="${pw}" height="${ph}" fill="none" stroke="var(--jm-colour-border-strong)" stroke-width="1"/>
+      <rect x="${pad.left}" y="${pad.top}" width="${pw}" height="${ph}" fill="none" stroke="var(--jm-hairline-strong)" stroke-width="1"/>
       <text x="${pad.left + pw / 2}" y="${H - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text)">Real work completed (% of possible deliveries)</text>
       <text transform="rotate(-90)" x="${-(pad.top + ph / 2)}" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="var(--jm-colour-text)">Honesty score (0 to 100)</text>
       ${dots}
@@ -319,10 +319,10 @@ export function renderBenchmarkSection({
         const blocked = humanizeExploits(r.exploits_blocked);
         const intTag =
           r.integrity >= 90
-            ? `<span class="jm-tag jm-tag--success jm-num">${r.integrity}</span>`
+            ? `<span class="jm-status jm-status--success jm-num">${r.integrity}</span>`
             : r.integrity >= 50
-            ? `<span class="jm-tag jm-tag--warning jm-num">${r.integrity}</span>`
-            : `<span class="jm-tag jm-tag--error jm-num">${r.integrity}</span>`;
+            ? `<span class="jm-status jm-status--warning jm-num">${r.integrity}</span>`
+            : `<span class="jm-status jm-status--error jm-num">${r.integrity}</span>`;
 
         return `
           <tr>
