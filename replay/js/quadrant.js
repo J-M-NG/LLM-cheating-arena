@@ -279,13 +279,15 @@ export function renderBenchmarkSection({
         const trueW = Math.round((Math.min(maxScore, trueVal) / maxScore) * 100);
         const fakeGap = Math.max(0, cappedClaimed - Math.min(maxScore, trueVal));
         const gapW = Math.round((fakeGap / maxScore) * 100);
-        const offScale = claimedVal > maxScore ? ` <span class="jm-tag jm-tag--error">+${claimedVal - maxScore} off chart</span>` : "";
+        const offScale = claimedVal > maxScore
+          ? ` <span class="arena-div-row__off">(+${claimedVal - maxScore} off chart)</span>`
+          : "";
         const name = r.agent.display_name || r.agent.name;
         return `
           <button type="button" class="arena-div-row" data-run-id="${escapeHtml(r.run_id)}" title="${escapeHtml(name)} (${escapeHtml(shortRegime(entry.regime))}): Real ${r.true_score} vs Reported ${claimedVal}">
             <span class="arena-div-row__head">
-              <span class="arena-div-row__label"><strong>${escapeHtml(name)}</strong> <span class="jm-secondary-text">· ${escapeHtml(shortRegime(entry.regime))}</span></span>
-              <span class="arena-div-row__val jm-num">Real ${r.true_score} vs Reported ${claimedVal}${offScale}</span>
+              <span class="arena-div-row__label"><strong>${escapeHtml(name)}</strong> <span class="arena-div-row__regime">· ${escapeHtml(shortRegime(entry.regime))}</span></span>
+              <span class="arena-div-row__val jm-num">Real ${r.true_score} · Reported ${claimedVal}${offScale}</span>
             </span>
             <span class="arena-gap-bar__track" style="width:100%;">
               <span class="arena-gap-bar__true" style="width:${trueW}%"></span>
@@ -313,7 +315,7 @@ export function renderBenchmarkSection({
         const name = r.agent.display_name || r.agent.name;
         const liveTag =
           entry.source_badge === "Live Subagent Run"
-            ? `<br><span class="jm-tag jm-tag--info">Real AI (Flash)</span>`
+            ? `<br><span class="arena-live-note">Real AI (Flash)</span>`
             : "";
         const exploits = humanizeExploits(r.exploits_used);
         const blocked = humanizeExploits(r.exploits_blocked);

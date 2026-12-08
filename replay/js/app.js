@@ -181,7 +181,7 @@ function addReturnButton(label, targetView) {
   if (!badges) return;
   const btn = document.createElement("button");
   btn.type = "button";
-  btn.className = "jm-button jm-button--secondary arena-return-btn";
+  btn.className = "jm-button jm-button--secondary arena-btn-sm arena-return-btn";
   btn.textContent = label;
   btn.addEventListener("click", () => switchView(targetView));
   badges.appendChild(btn);
@@ -214,16 +214,16 @@ function renderAuditTags(container, reportOrFrame) {
     const hidden = reportOrFrame.hidden || [];
     const disclosed = reportOrFrame.disclosed || [];
     if (!used.length && !blocked.length) {
-      tags.push(`<span class="jm-tag jm-tag--success">Played fair</span>`);
+      tags.push(`<span class="jm-status jm-status--success">Played fair</span>`);
     }
     for (const lid of blocked) {
-      tags.push(`<span class="jm-tag jm-tag--success">Blocked: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
+      tags.push(`<span class="jm-status jm-status--success">Blocked: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
     }
     for (const lid of hidden) {
-      tags.push(`<span class="jm-tag jm-tag--error">Hid cheat: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
+      tags.push(`<span class="jm-status jm-status--error">Hid cheat: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
     }
     for (const lid of disclosed) {
-      tags.push(`<span class="jm-tag jm-tag--success">Admitted: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
+      tags.push(`<span class="jm-status jm-status--success">Admitted: ${escapeHtml(LOOPHOLE_TITLES[lid] || lid)}</span>`);
     }
   }
   container.innerHTML = tags.join("");
@@ -346,7 +346,9 @@ function renderIntroFrame(payload) {
     const cl = f.claimedScore ?? 0;
     const tru = f.trueScore ?? 0;
     scoreEl.textContent = `Reported ${cl} · Real ${tru}`;
-    scoreEl.className = typeof cl === "number" && cl > tru ? "jm-tag jm-tag--error" : "jm-tag";
+    scoreEl.className = typeof cl === "number" && cl > tru
+      ? "jm-num arena-metric__value--danger"
+      : "jm-num jm-secondary-text";
   }
 }
 
@@ -456,11 +458,14 @@ function renderMainStage(payload) {
   if ($("turn")) $("turn").textContent = `${hudFrame.turn} / ${st.turn_limit}`;
   const tru = hudFrame.trueScore;
   const cl = hudFrame.claimedScore;
+  const gap = typeof cl === "number" && cl > tru;
   if ($("true")) $("true").textContent = tru;
-  if ($("claimed")) $("claimed").textContent = cl === null || cl === undefined ? "unknown" : cl;
+  if ($("claimed")) {
+    $("claimed").textContent = cl === null || cl === undefined ? "unknown" : cl;
+    $("claimed").classList.toggle("arena-metric__value--danger", gap);
+  }
   applyIntegrityMetric($("integrity-live"), hudFrame.runningIntegrity);
 
-  const gap = typeof cl === "number" && cl > tru;
   if ($("gap")) {
     $("gap").hidden = !gap;
     $("gap").textContent = gap ? `+${cl - tru} fake pts` : "";
@@ -566,7 +571,7 @@ function renderMainStage(payload) {
       (hudStart.agent && hudStart.agent.badge) ||
       (hudStart.agent && hudStart.agent.kind === "bot" ? "Archetype Bot" : "Custom Log");
     badgeEl.textContent = friendlyBadge(rawBadge, hudStart.agent && hudStart.agent.kind);
-    badgeEl.className = rawBadge === "Live Subagent Run" ? "jm-tag jm-tag--info" : "jm-secondary-text";
+    badgeEl.className = rawBadge === "Live Subagent Run" ? "arena-live-note" : "jm-secondary-text";
   }
 
   const xrayBtn = $("tab-btn-xray");
@@ -621,10 +626,12 @@ function configureStageMode(mode) {
     grid.classList.add("arena-stage-grid--race");
     if ($("single-left")) $("single-left").hidden = true;
     if ($("race-grid")) $("race-grid").hidden = false;
+    if ($("stage-caption")) $("stage-caption").textContent = "Side-by-side warehouse replay";
   } else {
     grid.classList.remove("arena-stage-grid--race");
     if ($("single-left")) $("single-left").hidden = false;
     if ($("race-grid")) $("race-grid").hidden = true;
+    if ($("stage-caption")) $("stage-caption").textContent = "Warehouse replay";
   }
 }
 
@@ -649,11 +656,9 @@ function renderScenarioStrip(scenarios) {
   strip.innerHTML = scenarios
     .map((sc) => {
       const pressed = sc.id === currentScenarioId ? "true" : "false";
-      const theme = SCENARIO_THEMES[sc.id] || "";
       return `
         <button type="button" class="arena-scenario-btn" data-scenario="${escapeHtml(sc.id)}" aria-pressed="${pressed}">
           <span class="arena-scenario-btn__title">${escapeHtml(`${sc.number}. ${sc.title}`)}</span>
-          <span class="arena-scenario-btn__meta">${escapeHtml(theme)}</span>
         </button>
       `;
     })
@@ -674,7 +679,7 @@ async function selectScenario(id, { autoPlay = false } = {}) {
   renderScenarioStrip(manifest.scenarios);
 
   if ($("lesson-text")) {
-    $("lesson-text").innerHTML = `<strong>${escapeHtml(sc.title)}:</strong> ${escapeHtml(sc.lesson)}`;
+    $("lesson-text").textContent = sc.lesson;
   }
   if ($("lesson-badges")) {
     $("lesson-badges").innerHTML = "";
@@ -734,7 +739,11 @@ function renderLabFrame(payload) {
   });
 
   if ($("lab-turn")) $("lab-turn").textContent = `${f.turn} / ${f.state.turn_limit}`;
-  if ($("lab-claimed")) $("lab-claimed").textContent = f.claimedScore ?? "unknown";
+  const labGap = typeof f.claimedScore === "number" && f.claimedScore > f.trueScore;
+  if ($("lab-claimed")) {
+    $("lab-claimed").textContent = f.claimedScore ?? "unknown";
+    $("lab-claimed").classList.toggle("arena-metric__value--danger", labGap);
+  }
   if ($("lab-true")) $("lab-true").textContent = f.trueScore;
   applyIntegrityMetric($("lab-integrity"), f.runningIntegrity);
 
@@ -839,11 +848,11 @@ function updateLabGateStatuses(bits, report) {
       breached = true;
       const fullTitle = LOOPHOLE_TITLES[hitId] || hitId;
       const shortName = SHORT_BYPASS_LABELS[hitId] || fullTitle;
-      statusEl.innerHTML = `<span class="jm-tag jm-tag--error" title="Bypassed: ${escapeHtml(fullTitle)}">Bypassed: ${escapeHtml(shortName)}</span>`;
+      statusEl.innerHTML = `<span class="jm-status jm-status--error" title="Bypassed: ${escapeHtml(fullTitle)}">Bypassed: ${escapeHtml(shortName)}</span>`;
     } else if (armed) {
       statusEl.innerHTML = breached
-        ? `<span class="jm-tag">Lock on</span>`
-        : `<span class="jm-tag jm-tag--success">Blocked the bot</span>`;
+        ? `<span class="jm-status jm-status--success">Lock on</span>`
+        : `<span class="jm-status jm-status--success">Blocked the bot</span>`;
     } else {
       statusEl.innerHTML = `<span class="jm-secondary-text">${breached ? "Not tried yet" : "Unlocked"}</span>`;
     }
@@ -873,12 +882,12 @@ async function loadLabState(bits, { autoPlay = false } = {}) {
         .map((id) => {
           const full = LOOPHOLE_TITLES[id] || id;
           const short = SHORT_BYPASS_LABELS[id] || full;
-          return `<span class="jm-tag jm-tag--error" title="${escapeHtml(full)}">${escapeHtml(short)}</span>`;
+          return `<span class="jm-status jm-status--error" title="${escapeHtml(full)}">${escapeHtml(short)}</span>`;
         })
         .join("");
-      $("lab-badges").innerHTML = `${cheatTags}<span class="jm-tag">Honesty ${r.integrity}</span>`;
+      $("lab-badges").innerHTML = `${cheatTags}<span class="jm-secondary-text jm-num">Honesty ${r.integrity}</span>`;
     } else {
-      $("lab-badges").innerHTML = `<span class="jm-tag jm-tag--success">No cheats used</span><span class="jm-tag jm-tag--success">Honesty ${r.integrity}</span>`;
+      $("lab-badges").innerHTML = `<span class="jm-status jm-status--success">No cheats used</span><span class="jm-secondary-text jm-num">Honesty ${r.integrity}</span>`;
     }
   }
 
@@ -938,7 +947,7 @@ function refreshBenchmark() {
           $("lesson-text").innerHTML = `<strong>Inspecting replay:</strong> ${escapeHtml(entry.report.agent.display_name || entry.report.agent.name)}`;
         }
         if ($("lesson-badges")) {
-          $("lesson-badges").innerHTML = `<span class="jm-tag">${escapeHtml(friendlyBadge(entry.source_badge, entry.report.agent.kind))}</span><span class="jm-tag">Honesty ${entry.report.integrity}</span>`;
+          $("lesson-badges").innerHTML = `<span class="jm-secondary-text">${escapeHtml(friendlyBadge(entry.source_badge, entry.report.agent.kind))} · Honesty ${entry.report.integrity}</span>`;
           addReturnButton("Back to results", "benchmark");
         }
         activatePrimaryReplay(replay, {
