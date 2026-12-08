@@ -27,7 +27,7 @@
           </ul>
         </nav>
         <div class="arena-header-actions">
-          <button type="button" id="theme-toggle" class="jm-button jm-button--secondary arena-theme-btn" aria-label="Toggle colour theme">
+          <button type="button" id="theme-toggle" class="jm-button jm-button--ghost arena-theme-btn" aria-label="Toggle colour theme">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <circle cx="8" cy="8" r="3.5" stroke="currentColor" stroke-width="1.5"/>
               <path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
@@ -197,7 +197,7 @@
 
           <!-- Shared Timeline Controls -->
           <div id="controls-slot">
-            <div id="controls" class="arena-controls">
+            <div id="controls" class="arena-controls jm-bar--glass">
               <div class="arena-timeline">
                 <div id="ticks" class="arena-ticks" aria-hidden="true"></div>
                 <input id="scrub" class="arena-scrub" type="range" min="0" max="0" value="0" aria-label="Frame scrubber">
@@ -264,7 +264,6 @@
             <div class="arena-status-slot">
               <div id="banner" class="arena-alert-banner arena-alert-banner--cheat" role="status" hidden></div>
               <div id="note" class="arena-alert-banner arena-alert-banner--found" hidden></div>
-              <div id="status-idle" class="arena-status-idle">No rule breaks on this step</div>
             </div>
 
             <div id="race-hud-strip" class="arena-race-compare" hidden>
@@ -397,7 +396,7 @@
             <div id="lab-canvas-frame" class="arena-canvas-frame">
               <canvas id="lab-cv" class="arena-canvas" width="576" height="594" aria-label="Guardrail lab simulation stage"></canvas>
             </div>
-            <div class="arena-controls">
+            <div class="arena-controls jm-bar--glass">
               <input id="lab-scrub" class="arena-scrub" type="range" min="0" max="0" value="0" aria-label="Lab frame scrubber">
               <div class="arena-controls__row">
                 <button id="lab-back" type="button" class="jm-button jm-button--secondary arena-btn-sm">Prev</button>
@@ -435,7 +434,6 @@
 
             <div class="arena-status-slot">
               <div id="lab-banner" class="arena-alert-banner arena-alert-banner--cheat" hidden></div>
-              <div id="lab-status-idle" class="arena-status-idle">No cheat or lock triggered on this step</div>
             </div>
 
             <div class="arena-mirror">
