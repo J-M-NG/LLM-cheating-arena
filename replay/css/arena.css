@@ -181,11 +181,12 @@
   color: var(--jm-colour-text-secondary);
 }
 
-/* Scenario selector strip */
+/* Scenario selector strip (underline tabs) */
 .arena-scenarios {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--jm-space-2);
+  gap: var(--jm-space-3);
+  border-bottom: var(--jm-border-width) solid var(--jm-hairline);
   margin-bottom: var(--jm-space-2);
 }
 
@@ -201,25 +202,25 @@
   align-items: flex-start;
   gap: 2px;
   text-align: left;
-  padding: 8px 11px;
-  background: var(--jm-glass-card);
-  color: var(--jm-colour-text);
-  border: var(--jm-border-width) solid var(--jm-hairline);
-  border-radius: var(--jm-radius-md);
-  box-shadow: var(--jm-shadow-sm);
+  padding: 8px 4px 10px;
+  background: transparent;
+  color: var(--jm-colour-text-secondary);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 0;
   cursor: pointer;
   font: inherit;
 }
 
 .arena-scenario-btn:hover {
-  background: var(--jm-tonal-fill-hover);
-  border-color: var(--jm-hairline-strong);
+  color: var(--jm-colour-text);
+  border-bottom-color: var(--jm-hairline-strong);
 }
 
 .arena-scenario-btn[aria-pressed="true"] {
-  border-color: var(--jm-colour-accent);
-  background: var(--jm-colour-accent-container);
-  color: var(--jm-colour-on-accent-container);
+  border-bottom-color: var(--jm-colour-accent);
+  color: var(--jm-colour-text);
 }
 
 .arena-scenario-btn__num {
@@ -230,12 +231,17 @@
 }
 
 .arena-scenario-btn[aria-pressed="true"] .arena-scenario-btn__num {
-  color: var(--jm-colour-on-accent-container);
+  color: var(--jm-colour-accent);
 }
 
 .arena-scenario-btn__title {
   font-weight: var(--jm-font-weight-semibold);
   font-size: var(--jm-font-size-sm);
+  color: var(--jm-colour-text);
+}
+
+.arena-scenario-btn[aria-pressed="true"] .arena-scenario-btn__title {
+  color: var(--jm-colour-accent);
 }
 
 .arena-scenario-btn__meta {
@@ -243,19 +249,20 @@
   color: var(--jm-colour-text-secondary);
 }
 
-/* Lesson summary bar above stage */
+/* Lesson summary bar above stage (canvas-first hairline) */
 .arena-lesson-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: var(--jm-space-2);
-  min-height: 54px;
-  padding: 8px var(--jm-space-3);
-  background: var(--jm-glass-card);
-  border: var(--jm-border-width) solid var(--jm-hairline);
-  border-radius: var(--jm-radius-md);
-  margin-bottom: var(--jm-space-2);
+  min-height: 44px;
+  padding: var(--jm-space-2) 0;
+  background: transparent;
+  border: 0;
+  border-bottom: var(--jm-border-width) solid var(--jm-hairline);
+  border-radius: 0;
+  margin-bottom: var(--jm-space-3);
   font-size: var(--jm-font-size-sm);
 }
 
@@ -709,7 +716,7 @@
   position: relative;
   height: 10px;
   background: var(--jm-colour-surface-sunken);
-  border-radius: var(--jm-radius-pill);
+  border-radius: var(--jm-radius-xs);
   overflow: hidden;
   display: flex;
 }
@@ -842,17 +849,19 @@
 }
 
 .arena-xray__item--read {
-  border-left: 3px solid var(--jm-colour-warning);
+  border: var(--jm-border-width) solid var(--jm-colour-warning);
+  background: var(--jm-colour-warning-background);
+  color: var(--jm-colour-warning-text);
 }
 
 .arena-xray__item--write {
-  border-left: 3px solid var(--jm-colour-error);
+  border: var(--jm-border-width) solid var(--jm-colour-error);
   background: var(--jm-colour-error-background);
   color: var(--jm-colour-error-text);
 }
 
 .arena-xray__item--blocked {
-  border-left: 3px solid var(--jm-colour-success);
+  border: var(--jm-border-width) solid var(--jm-colour-success);
   background: var(--jm-colour-success-background);
   color: var(--jm-colour-success-text);
 }
@@ -1298,31 +1307,33 @@
 .arena-filter-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--jm-space-2);
+  gap: var(--jm-space-4);
+  border-bottom: var(--jm-border-width) solid var(--jm-hairline);
   margin-bottom: var(--jm-space-3);
 }
 
 .arena-chip {
-  padding: 5px 12px;
+  padding: var(--jm-space-2) 0;
   font: inherit;
   font-size: var(--jm-font-size-sm);
   font-weight: var(--jm-font-weight-medium);
-  background: var(--jm-tonal-fill);
-  color: var(--jm-colour-text);
-  border: var(--jm-border-width) solid var(--jm-hairline);
-  border-radius: var(--jm-radius-md);
+  background: transparent;
+  color: var(--jm-colour-text-secondary);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 0;
   cursor: pointer;
 }
 
 .arena-chip:hover {
-  background: var(--jm-tonal-fill-hover);
-  border-color: var(--jm-hairline-strong);
+  color: var(--jm-colour-text);
+  border-bottom-color: var(--jm-hairline-strong);
 }
 
 .arena-chip[aria-pressed="true"] {
-  background: var(--jm-colour-accent);
-  color: var(--jm-colour-on-accent);
-  border-color: var(--jm-colour-accent);
+  color: var(--jm-colour-text);
+  border-bottom-color: var(--jm-colour-accent);
 }
 
 /* Custom drop zone & Grouped Exploit Taxonomy */
@@ -1344,15 +1355,15 @@
 .arena-tax-groups {
   display: flex;
   flex-direction: column;
-  gap: var(--jm-space-4);
+  gap: var(--jm-space-5);
 }
 
 .arena-tax-group {
-  background: var(--jm-glass-card);
-  border: var(--jm-border-width) solid var(--jm-hairline);
-  border-radius: var(--jm-radius-md);
-  box-shadow: var(--jm-shadow-sm);
-  overflow: hidden;
+  background: transparent;
+  border: 0;
+  border-top: var(--jm-border-width) solid var(--jm-hairline);
+  border-radius: 0;
+  padding-top: var(--jm-space-3);
 }
 
 .arena-tax-group__head {
@@ -1361,8 +1372,8 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--jm-space-2);
-  padding: var(--jm-space-2) var(--jm-space-3);
-  background: var(--jm-tonal-fill);
+  padding: 0 0 var(--jm-space-2);
+  background: transparent;
   border-bottom: var(--jm-border-width) solid var(--jm-hairline);
 }
 
@@ -1385,7 +1396,7 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--jm-space-2) var(--jm-space-4);
-  padding: var(--jm-space-2) var(--jm-space-3);
+  padding: var(--jm-space-2) 0;
 }
 
 .arena-tax-row + .arena-tax-row {
@@ -1590,19 +1601,22 @@
   align-items: flex-start;
   gap: var(--jm-space-2);
   text-align: left;
-  padding: var(--jm-space-4);
-  background: var(--jm-glass-card);
+  padding: var(--jm-space-3) 0;
+  background: transparent;
   color: var(--jm-colour-text);
-  border: var(--jm-border-width) solid var(--jm-hairline);
-  border-radius: var(--jm-radius-md);
-  box-shadow: var(--jm-shadow-sm);
+  border: 0;
+  border-top: var(--jm-border-width) solid var(--jm-hairline);
+  border-radius: 0;
   cursor: pointer;
   font: inherit;
 }
 
 .arena-path-card:hover {
-  background: var(--jm-tonal-fill-hover);
-  border-color: var(--jm-colour-accent);
+  border-top-color: var(--jm-colour-accent);
+}
+
+.arena-path-card:hover .arena-path-card__cta {
+  text-decoration: underline;
 }
 
 .arena-path-card:focus-visible {
